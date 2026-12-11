@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Senciér Beauty — Body Splashes de Alta Perfumaria</title>
+    <meta
+      name="description"
+      content="Descubra os body splashes Senciér Beauty com 7% de essência fina. Conheça Belle Âme, Libéra, Noir Velvet e Doux Pistacchio e encontre sua assinatura olfativa."
+    />
+    <meta name="theme-color" content="#45232e" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body id="inicio">
+    <a class="skip" href="#colecao">Pular para a coleção</a>
+    <div class="promo">
+      <i data-icon="Truck"></i>
+      <span
+        ><strong>Frete grátis</strong> em compras a partir de <span id="threshold">R$ 149</span></span
+      >
+    </div>
+    <header class="masthead">
+      <div class="wrap bar">
+        <nav aria-label="Navegação principal" class="links">
+          <div class="nav-drop">
+            <button
+              type="button"
+              aria-expanded="false"
+              aria-controls="collection-menu"
+              id="open-collection"
+            >
+              Coleção <i data-icon="ChevronDown"></i>
+            </button>
+            <div id="collection-menu" hidden></div>
+          </div>
+          <a href="#kits">Kits</a>
+          <a href="#essencia">A Senciér</a>
+        </nav>
+        <button type="button" data-open="menu" class="mobile icon" aria-label="Menu">
+          <i data-icon="Menu"></i>
+        </button>
+        <a class="brand" href="#inicio" aria-label="Senciér Beauty, início"></a>
+        <nav class="tools" aria-label="Ferramentas">
+          <button class="quiz-link" data-open="quiz"><i data-icon="Sparkles"></i>Quiz olfativo</button>
+          <button class="icon desktop" data-open="search" aria-label="Buscar">
+            <i data-icon="Search"></i>
+          </button>
+          <button class="icon desktop" data-open="saved" aria-label="Favoritos">
+            <i data-icon="Heart"></i>
+          </button>
+          <button class="icon" data-open="cart" aria-label="Sacola">
+            <i data-icon="ShoppingBag"></i><span class="count">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-roledescription="carrossel" aria-label="Destaques" data-slide="0">
+        <div class="scenes">
+          <picture class="scene showing">
+            <source media="(max-width: 700px)" srcset="/images/colecao-mobile.webp" />
+            <img
+              fetchpriority="high"
+              src="/images/colecao.webp"
+              alt="Libéra, Belle Âme e Noir Velvet em frascos de 200 mL com flores e válvulas rosé"
+            />
+          </picture>
+          <picture class="scene" aria-hidden="true"
+            ><img src="/images/ritual.webp" alt="Aplicação de Belle Âme no pescoço" fetchpriority="low"
+          /></picture>
+          <picture class="scene" aria-hidden="true"
+            ><img
+              src="/images/pistache.webp"
+              alt="Doux Pistacchio entre peônias e pistaches"
+              fetchpriority="low"
+          /></picture>
+        </div>
+        <div class="hero-in wrap">
+          <div class="copy" aria-live="polite" aria-atomic="true">
+            <p class="eyebrow">Body splash de alta perfumaria</p>
+            <h1>Sua pele, <br /><em>sua assinatura.</em></h1>
+            <p class="intro">
+              Fragrâncias com 7% de essência fina que evoluem na pele e deixam um rastro só seu.
+            </p>
+            <a class="btn" href="#colecao">Explorar coleção <i data-icon="ArrowRight"></i></a>
+          </div>
+          <div class="controls">
+            <button class="icon round" data-step="-1" aria-label="Destaque anterior">
+              <i data-icon="ArrowLeft"></i>
+            </button>
+            <button class="icon round" data-step="1" aria-label="Próximo destaque">
+              <i data-icon="ArrowRight"></i>
+            </button>
+            <div class="marker" aria-hidden="true">
+              <span id="current">01</span><span class="line"></span>03
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="colecao" class="wrap section">
+        <div class="section-top">
+          <h2>Nossa coleção</h2>
+          <div class="filters" role="group" aria-label="Filtrar por família olfativa">
+            <button aria-pressed="true" data-filter="all">Todas</button>
+            <button aria-pressed="false" data-filter="floral">Floral</button>
+            <button aria-pressed="false" data-filter="oriental">Oriental</button>
+            <button aria-pressed="false" data-filter="gourmand">Gourmand</button>
+          </div>
+        </div>
+        <div class="grid products" id="products"></div>
+        <p id="filtered" class="sr" role="status"></p>
+      </section>
+      <section class="feature" id="quiz">
+        <img src="/images/ritual.webp" alt="Névoa do body splash Belle Âme" loading="lazy" />
+        <div>
+          <p class="eyebrow">Quiz olfativo</p>
+          <h2>Qual é a sua <br /><em>assinatura?</em></h2>
+          <p>
+            Conte um pouco sobre o seu gosto em três perguntas e descubra qual fragrância combina com
+            você.
+          </p>
+          <button class="btn" data-open="quiz">Fazer o quiz <i data-icon="ArrowRight"></i></button>
+        </div>
+      </section>
+      <section id="kits" class="wrap section">
+        <div class="section-top">
+          <h2>Kits Senciér</h2>
+          <p>Desconto automático na sacola</p>
+        </div>
+        <div class="grid" id="sets"></div>
+      </section>
+      <section class="about" id="essencia">
+        <div class="wrap grid">
+          <div class="statement">
+            <p class="eyebrow">A Senciér</p>
+            <h2>Beleza que se sente <em>antes de se ver.</em></h2>
+            <p>
+              Da primeira borrifada ao perfume que fica nos pulsos, cada body splash Senciér revela suas
+              notas aos poucos. As quatro fragrâncias têm 7% de essência fina. Use uma de cada vez ou
+              combine duas na pele.
+            </p>
+            <button class="text-link" data-product="belle-ame">
+              Explorar o frasco em 360° <i data-icon="Rotate3d"></i>
+            </button>
+          </div>
+          <div class="faq">
+            <details open>
+              <summary>Como aplicar o body splash?</summary>
+              <p>
+                Depois do banho, borrife a cerca de 15 cm da pele limpa e hidratada. Experimente nos
+                pulsos e no pescoço, sem esfregar. Reaplique quando quiser renovar o perfume.
+              </p>
+            </details>
+            <details>
+              <summary>Como o perfume evolui na pele?</summary>
+              <p>
+                As notas de saída dão a primeira impressão. As de coração aparecem em seguida e definem o
+                caráter da fragrância. Por último, ficam as notas de fundo, como a baunilha e o sândalo
+                de Noir Velvet.
+              </p>
+            </details>
+            <details>
+              <summary>Posso misturar fragrâncias?</summary>
+              <p>
+                Sim. Para experimentar uma combinação, comece com a lavanda de Libéra e aplique uma leve
+                névoa de Belle Âme por cima. A baunilha e o pralinê dão um toque doce ao frescor da
+                lavanda.
+              </p>
+            </details>
+            <details>
+              <summary>Como funcionam o frete e as trocas?</summary>
+              <p>
+                O frete é grátis a partir de R$ 149 após os descontos. Para pedidos abaixo desse valor,
+                confirme o frete no atendimento. Você pode solicitar a troca em até 30 dias pelo mesmo
+                canal da compra.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div class="foot-links">
+          <a href="#inicio" class="brand" aria-label="Senciér Beauty, voltar ao início"></a>
+          <a href="#colecao">Coleção</a><a href="#kits">Kits</a
+          ><button data-open="quiz">Quiz olfativo</button>
+          <button class="theme"><i data-icon="Moon"></i>Tema escuro</button>
+        </div>
+        <div class="legal">
+          © 2026 Senciér Beauty <a href="#inicio">Voltar ao topo <i data-icon="ArrowUp"></i></a>
+        </div>
+      </div>
+    </footer>
+    <nav class="mobile dock" aria-label="Atalhos">
+      <a href="#colecao"><i data-icon="LayoutGrid"></i>Coleção</a>
+      <button data-open="search"><i data-icon="Search"></i>Buscar</button>
+      <button data-open="quiz"><i data-icon="Sparkles"></i>Quiz</button>
+      <button data-open="saved"><i data-icon="Heart"></i>Favoritos</button>
+    </nav>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <noscript>Ative o JavaScript para explorar as fragrâncias e montar a sacola.</noscript>
+  </body>
+</html>
