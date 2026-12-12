@@ -156,7 +156,7 @@ function kitCard(kit) {
   const names = kit.items.map((id) => product(id).name)
   const last = names.pop()
   return `<article class="kit">
-    ${img(kit, true)}
+    <div class="kit-picture">${img(kit, true)}</div>
     <div class="kit-caption"><h3>${kit.name}</h3><span>${kit.items.length} × 200 mL</span></div>
     <p>${names.join(', ')} e ${last}</p>
     <div class="kit-price"><div><s>${money(subtotal)}</s> ${money(total)}<small>Economize ${money(discount)}</small></div>

@@ -609,3 +609,59 @@ test('o giro em 360° pode ser interrompido e retoma o ângulo indicado pelo con
   await page.locator('[data-rotate="-45"]').click()
   expect(await canvas.evaluate((el) => el.toDataURL())).toEqual(front)
 })
+
+test('o cetim reage à rolagem nos dois sentidos sem deslocar o preço ou interceptar a compra', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const read = (section) =>
+    page.evaluate(async (section) => {
+      document.querySelector(section).scrollIntoView({ behavior: 'instant' })
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const silk = getComputedStyle(document.querySelector('.fabric img'))
+      const button = document.querySelector('[data-kit=trio]').getBoundingClientRect()
+      const price = document.querySelector('.kit-price div').getBoundingClientRect()
+      return {
+        shift: new DOMMatrixReadOnly(silk.transform).m42,
+        priceY: price.y + scrollY,
+        buttonY: button.y + scrollY,
+      }
+    }, section)
+
+  const start = await read('#kits')
+  const end = await read('#essencia')
+  const back = await read('#kits')
+  expect(end.shift).toBeGreaterThan(start.shift)
+  expect(back.shift).toBeCloseTo(start.shift, 1)
+  expect(end.buttonY).toBeCloseTo(start.buttonY, 1)
+  expect(end.priceY).toBeCloseTo(start.priceY, 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.fabric img')).toHaveCSS('transform', 'none')
+  await expect(page.locator('.kit-picture img').first()).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('.kit-price div').first()).toBeInViewport({ ratio: 1 })
+  await page.locator('[data-kit=trio]').click()
+  await expect(page.locator('.cart-item')).toHaveCount(3)
+})
+
+test('a foto de aplicação liga a história da marca às dúvidas e ao retorno à vitrine', async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await open(page, 'menu')
+  await page.locator(isMobile ? 'dialog a[href="#essencia"]' : '.links a[href="#essencia"]').click()
+  await expect(page.locator('#about-title')).toBeInViewport({ ratio: 1 })
+  const photo = await page.locator('.ritual').boundingBox()
+  const copy = await page.locator('.statement').boundingBox()
+  const guide = await page.locator('.guide-intro').boundingBox()
+  if (isMobile) expect(photo.y).toBeGreaterThan(copy.y + copy.height)
+  else expect(photo.x).toBeGreaterThan(copy.x + copy.width)
+  expect(guide.y).toBeGreaterThan(photo.y + photo.height)
+  const faq = page.locator('.faq details').nth(2)
+  await faq.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(faq.locator('p')).toBeVisible()
+  await page.locator('.guide a').click()
+  await expect(page.locator('#shop-title')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.product:visible')).toHaveCount(4)
+  await expect(page.locator('#composicoes')).toBeHidden()
+})

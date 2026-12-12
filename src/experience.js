@@ -296,10 +296,22 @@ export function startExperience(icon) {
   }
   window.addEventListener('hashchange', openLink)
   openLink()
-  toggle.onclick = () => expand(region.hidden)
-  close.onclick = () => expand(false)
+  // Só a ilustração muda de plano. O primeiro gesto já alcança o carrossel.
+  function switchPanel(open) {
+    expand(open)
+    play(
+      $(open ? '.composition' : '.herbarium'),
+      [
+        { transform: 'translateY(3%) scale(0.91)', opacity: 0.72 },
+        { transform: 'none', opacity: 1 },
+      ],
+      open ? 480 : 320,
+    )
+  }
+  toggle.onclick = () => switchPanel(region.hidden)
+  close.onclick = () => switchPanel(false)
   region.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') expand(false)
+    if (e.key === 'Escape') switchPanel(false)
   })
   all('[data-step]').forEach((button) => (button.onclick = () => change(Number(button.dataset.step))))
   options.forEach((button, i) => (button.onclick = () => select(i)))

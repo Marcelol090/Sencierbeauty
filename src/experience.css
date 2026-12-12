@@ -4,7 +4,8 @@
   --rose: #753345;
   --contrast: #fffcf8;
   color: #351923;
-  background: #f6e7df;
+  --silk: #f9e7df;
+  background: linear-gradient(144deg, var(--silk) 24%, var(--cream) 78%);
   isolation: isolate;
   position: relative;
   overflow: clip;
@@ -14,8 +15,32 @@
   inset: 0 0 0 auto;
   height: 100%;
   aspect-ratio: 2;
-  z-index: -1;
+  overflow: clip;
+  z-index: -2;
   mask-image: linear-gradient(to right, transparent 0%, #000 22%);
+}
+[data-theme='dark'] .hero {
+  --silk: #371a23;
+  --action: #fff1e7;
+  --contrast: #321322;
+  --rose: #f2b9b4;
+  color: #fffaf4;
+}
+/* A borda do papel passa sob o frasco. O texto fica fora do recorte. */
+@media (min-width: 701px) {
+  .hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto -1px -1px;
+    height: 6.5%;
+    background: var(--cream);
+    clip-path: polygon(0 100%, 100% 0, 100% 100%);
+    transform-origin: bottom;
+  }
+  [data-theme='dark'] .campaign {
+    mask-image: linear-gradient(to right, transparent 22%, black 55%);
+  }
 }
 .hero-photo {
   width: 100%;
@@ -41,7 +66,7 @@
 }
 .copy h1 {
   font-variation-settings: 'opsz' 14;
-  font-size: clamp(74px, 7.9vw, 144px);
+  font-size: clamp(74px, 8.4vw, 144px);
   white-space: nowrap;
   font-weight: 400;
   letter-spacing: -0.054em;
@@ -77,7 +102,7 @@
   outline: none;
 }
 #colecao {
-  padding-top: clamp(44px, 4vw, 76px);
+  padding-top: clamp(32px, 2.9vw, 60px);
   padding-bottom: clamp(56px, 5vw, 88px);
 }
 #colecao .section-top {
@@ -366,6 +391,9 @@
     right: calc((100vw - 1850px) / 2);
     mask-image: linear-gradient(to right, transparent, #000 23% 89%, transparent);
   }
+  [data-theme='dark'] .campaign {
+    mask-image: linear-gradient(to right, transparent 22%, black 55% 89%, transparent);
+  }
 }
 @media (max-width: 1100px) {
   .campaign {
@@ -441,13 +469,19 @@
 }
 @media (max-width: 700px) {
   .hero {
-    background: #faeee8;
+    background: linear-gradient(var(--silk) 46%, var(--cream) 100%);
+  }
+  .campaign::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: linear-gradient(transparent 88%, var(--silk));
   }
   .campaign {
     position: relative;
     width: 100%;
     aspect-ratio: auto;
-    height: clamp(228px, 73vw, 356px);
+    height: clamp(228px, min(73vw, 100svh - var(--dock) - var(--header) - 328px), 356px);
     mask-image: none;
   }
   .hero-photo {
@@ -457,7 +491,7 @@
     display: block;
     text-align: center;
     min-height: 0;
-    padding-block: 26px 32px;
+    padding-block: 19px 28px;
   }
   .copy .eyebrow {
     justify-content: center;
@@ -468,7 +502,7 @@
     display: none;
   }
   .copy h1 {
-    font-size: clamp(52px, 15.2vw, 72px);
+    font-size: clamp(52px, 16vw, 76px);
     margin: 12px auto 14px;
     line-height: 1.05;
   }
@@ -487,7 +521,7 @@
     padding: 12px 20px;
   }
   #colecao {
-    padding-block: 32px 40px;
+    padding-block: 28px 40px;
   }
   #colecao .section-top {
     gap: 10px 6px;
@@ -818,6 +852,16 @@
   --muted: #45272f;
   --rule: #642a3e40;
   color: var(--ink);
+}
+/* O último tom da cena desemboca na superfície que recebe os kits. */
+.story:not([data-scent='noir-velvet'])::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 15%;
+  background: linear-gradient(transparent, var(--cream));
+  pointer-events: none;
 }
 .backdrop,
 .backdrop:before,
@@ -1323,8 +1367,8 @@
     animation: appear var(--quick) ease;
   }
 
-  /* As imagens têm sua própria linha do tempo. Sem suporte, a capa
-     e a foto do ritual ficam estáticas, com o mesmo enquadramento inicial. */
+  /* Só as camadas fotográficas reagem à posição da página.
+     A grade, o preço e as ações continuam no fluxo de leitura. */
   @supports (animation-timeline: view()) {
     .invitation {
       view-timeline-name: --invitation;
@@ -1355,31 +1399,76 @@
         opacity: 1;
       }
     }
-    @keyframes ritual {
+    @keyframes frame {
       from {
-        transform: scale(1.04);
+        scale: 1.045;
       }
       to {
-        transform: scale(1);
+        scale: 1;
+      }
+    }
+    @keyframes flatten {
+      to {
+        transform: scaleY(0);
+      }
+    }
+    @keyframes lift-silk {
+      from {
+        transform: translateY(-5%);
+      }
+      to {
+        transform: translateY(5%);
+      }
+    }
+    @keyframes lay-paper {
+      from {
+        transform: scaleY(1.26);
       }
     }
     .hero {
       view-timeline-name: --cover;
     }
+    .photo,
+    .kit-picture,
     .ritual {
-      view-timeline-name: --ritual;
+      view-timeline-name: --frame;
+    }
+    :is(.photo, .kit-picture, .ritual) img {
+      animation: frame linear both;
+      animation-timeline: --frame;
+      animation-range: entry 0% entry 82%;
     }
     .ritual img {
-      transform-origin: 52% 84%;
-      animation: ritual linear both;
-      animation-timeline: --ritual;
+      transform-origin: 50% 68%;
+      animation-range: entry 0% exit 40%;
+    }
+    .atelier {
+      view-timeline-name: --spread;
+    }
+    .fabric img {
+      animation: lift-silk linear both;
+      animation-timeline: --spread;
       animation-range: cover;
+    }
+    #kits {
+      view-timeline-name: --kits;
+    }
+    .sets-intro::after {
+      transform-origin: top;
+      animation: lay-paper linear both;
+      animation-timeline: --kits;
+      animation-range: entry 6% entry 74%;
     }
     @media (min-width: 701px) {
       .campaign {
         animation: drape linear both;
         animation-timeline: --cover;
         animation-range: exit 0% exit 100%;
+      }
+      .hero::before {
+        animation: flatten linear both;
+        animation-timeline: --cover;
+        animation-range: exit 8% exit 86%;
       }
       .hero::after {
         content: '';
@@ -1390,7 +1479,7 @@
         background: linear-gradient(to top, var(--cream), transparent);
         animation: soften linear both;
         animation-timeline: --cover;
-        animation-range: exit 36% exit 90%;
+        animation-range: exit 14% exit 83%;
       }
     }
   }
