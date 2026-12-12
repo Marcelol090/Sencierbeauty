@@ -3,12 +3,10 @@ import {
   Heart,
   Menu,
   ArrowRight,
+  ArrowUpRight,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
-  Sunrise,
-  Layers2,
-  Flower2,
   Search,
   ShoppingBag,
   Sparkles,
@@ -27,6 +25,7 @@ import {
   LayoutGrid,
 } from 'lucide'
 import { startExperience } from './experience.js'
+import { transitionIn, reflow } from './motion.js'
 import wordmark from './wordmark.svg?raw'
 import {
   PRODUCTS,
@@ -46,12 +45,10 @@ const icons = {
   Heart,
   Menu,
   ArrowRight,
+  ArrowUpRight,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
-  Sunrise,
-  Layers2,
-  Flower2,
   Search,
   ShoppingBag,
   Sparkles,
@@ -109,14 +106,15 @@ const panel = $('#panel')
 const menu = $('#collection-menu')
 const trigger = $('#open-collection')
 const mobile = window.matchMedia('(max-width:700px)')
-let volume = 200,
+let productOrigin,
+  texture,
+  volume = 200,
   selected,
   angle = 0,
   answers = []
 $$('[data-icon]').forEach((el) => {
   el.outerHTML = icon(el.dataset.icon)
 })
-startExperience(icon)
 
 function favorite(p) {
   return `<button class="icon save" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="Favoritar ${p.name}">${icon('Heart')}</button>`
@@ -124,6 +122,7 @@ function favorite(p) {
 function sync() {
   const { count } = totals(cart)
   $('.count').textContent = count
+  $('.count').hidden = !count
   $('[data-open="cart"]').setAttribute(
     'aria-label',
     `Sacola, ${count} ${count === 1 ? 'item' : 'itens'}`,
@@ -135,15 +134,21 @@ function sync() {
 }
 
 function card(p) {
-  return `<article class="product" data-family="${p.filter}">
+  // As duas famílias gourmand compartilham o filtro Doces. Belle Âme também é floral.
+  const profiles = p.family.includes('Gourmand') ? [p.filter, 'gourmand'] : [p.filter]
+  const url = '#produto/' + p.id
+  return `<article class="product" data-family="${[...new Set(profiles)].join(' ')}" aria-labelledby="name-${p.id}">
     <div class="photo">
-      <button data-product="${p.id}" aria-label="Ver ${p.name}">${img(p)}</button>${favorite(p)}
+      <a href="${url}" data-product="${p.id}" aria-label="Ver ${p.name}">${img(p)}<span class="peek" aria-hidden="true">Ver detalhes ${icon('ArrowUpRight')}</span></a>${favorite(p)}
     </div>
     <div class="product-meta">
-      <div><h3><button data-product="${p.id}">${p.name}</button></h3><p>${p.family}</p></div>
+      <h3 id="name-${p.id}"><a href="${url}" data-product="${p.id}">${p.name}</a></h3>
+      <p>${p.profile}</p>
+    </div>
+    <div class="card-buy">
+      <div class="price"><span>${VOLUMES[200].label}</span> <strong>${price(200)}</strong></div>
       <button class="round icon" data-add="${p.id}" aria-label="Adicionar ${p.name} de 200 mL à sacola">${icon('Plus')}</button>
     </div>
-    <div class="price">${price(200)} <span>· 200 mL</span></div>
   </article>`
 }
 function kitCard(kit) {
@@ -159,12 +164,17 @@ function kitCard(kit) {
   </article>`
 }
 function filter(family) {
+  if ($('[data-filter][aria-pressed=true]').dataset.filter === family) return
   $$('[data-filter]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.filter === family))
-  $$('.product').forEach((el) => {
-    el.hidden = family !== 'all' && el.dataset.family !== family
+  const cards = $$('.product')
+  reflow(cards, () => {
+    cards.forEach((el) => {
+      el.hidden = family !== 'all' && !el.dataset.family.split(' ').includes(family)
+    })
+    const count = cards.filter((el) => !el.hidden).length
+    $('.products').dataset.count = count
+    $('#filtered').textContent = count === 1 ? '1 fragrância' : count + ' fragrâncias'
   })
-  const count = $$('.product:not([hidden])').length
-  $('#filtered').textContent = count === 1 ? '1 fragrância' : count + ' fragrâncias'
 }
 function dropdown(show) {
   menu.hidden = !show
@@ -183,7 +193,7 @@ $$('.brand').forEach((el) => {
 })
 $('#threshold').textContent = money(FREE_SHIPPING).replace(',00', '')
 menu.innerHTML =
-  `<a href="#colecao">Ver toda a coleção ${icon('ArrowRight')}</a>` +
+  `<a href="#colecao">Ver todas as fragrâncias ${icon('ArrowRight')}</a>` +
   PRODUCTS.map(
     (p) => `<button data-product="${p.id}">${p.name}<small>${p.family}</small></button>`,
   ).join('')
@@ -191,15 +201,19 @@ $('#products').innerHTML = PRODUCTS.map(card).join('')
 $('#sets').innerHTML = KITS.map(kitCard).join('')
 theme(storage.read('dark', false))
 sync()
+startExperience(icon)
 
 const closeButton = `<button class="icon close" data-close aria-label="Fechar">${icon('X')}</button>`
-const seeAll = `<a class="btn" href="#colecao">Explorar coleção ${icon('ArrowRight')}</a>`
+const seeAll = `<a class="btn" href="#colecao">Ver fragrâncias ${icon('ArrowRight')}</a>`
 function show(type, content, focus = '[data-close]') {
+  const changed = panel.open && panel.dataset.view !== type
+  if (panel.dataset.view === 'product' && type !== 'product') leaveProduct()
   panel.dataset.view = type
   panel.innerHTML = content
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   $(focus, panel)?.focus({ preventScroll: true })
+  if (changed) transitionIn(panel, { x: type === 'cart' ? 18 : 0, y: type === 'product' ? 12 : 0 })
 }
 function heading(text) {
   return `<div class="panel-top"><h2 id="panel-title">${text}</h2>${closeButton}</div>`
@@ -208,12 +222,11 @@ function navMenu() {
   show(
     'menu',
     `${heading('Menu')}<nav class="drawer-links">
-    <a href="#colecao">Coleção ${icon('ArrowRight')}</a>
-    <a href="#composicoes">Composições ${icon('ArrowRight')}</a>
-    <a href="#dossie">Dossiê 360° ${icon('ArrowRight')}</a>
+    <a href="#colecao">Fragrâncias ${icon('ArrowRight')}</a>
+    <a href="#meia-lua">Meia-lua ${icon('ArrowRight')}</a>
     <a href="#kits">Kits ${icon('ArrowRight')}</a>
     <a href="#essencia">A Senciér ${icon('ArrowRight')}</a>
-    <button data-open="quiz">Quiz olfativo ${icon('Sparkles')}</button>
+    <button data-open="quiz">Me ajude a escolher ${icon('Sparkles')}</button>
     <button data-open="search">Buscar ${icon('Search')}</button>
     <button data-open="saved">Favoritos ${icon('Heart')}</button>
   </nav><button class="theme"></button>`,
@@ -223,7 +236,7 @@ function navMenu() {
 
 function result(p) {
   return `<div class="result"><button data-product="${p.id}">
-    ${img(p)}<span>${p.name}<small>${p.family}</small><small>${price(200)} · 200 mL</small></span>
+    ${img(p)}<span>${p.name}<small>${p.profile}</small><small>${VOLUMES[200].label} · ${price(200)}</small></span>
   </button>${favorite(p)}</div>`
 }
 function favorites() {
@@ -255,7 +268,16 @@ function search() {
     const query = normalize($('#query').value)
     const list = PRODUCTS.filter((p) =>
       normalize(
-        [p.name, p.inspiration, p.family, p.desc, ...Object.values(p.notes), 'body splash'].join(' '),
+        [
+          p.name,
+          p.inspiration,
+          p.family,
+          p.profile,
+          p.desc,
+          p.family.includes('Gourmand') ? 'doces' : '',
+          ...Object.values(p.notes),
+          'body splash',
+        ].join(' '),
       ).includes(query),
     )
     $('.results', panel).innerHTML =
@@ -303,6 +325,7 @@ function productPanel(id) {
       </details>
     </div></div>`,
   )
+  texture = null
   const canvas = $('canvas', panel)
   const range = $('.rotate input')
   const toggle = $('.view-toggle')
@@ -312,6 +335,20 @@ function productPanel(id) {
     $('.preview img').hidden = !model.hidden
     toggle.setAttribute('aria-pressed', !model.hidden)
     toggle.innerHTML = icon('Rotate3d') + (model.hidden ? ' Ver em 360°' : ' Ver foto')
+    if (!model.hidden && !texture) {
+      // A arte do frasco é carregada só ao pedir o giro, sem depender da meia-lua.
+      texture = new Image()
+      texture.onload = () => rotate(angle)
+      texture.onerror = () => {
+        if (!canvas.isConnected) return
+        model.hidden = true
+        $('.preview img').hidden = false
+        toggle.setAttribute('aria-pressed', false)
+        toggle.disabled = true
+        toggle.textContent = '360° indisponível'
+      }
+      texture.src = `./images/frasco-${p.id}.webp`
+    }
     rotate(angle)
   }
   range.oninput = () => rotate(Number(range.value))
@@ -331,7 +368,7 @@ function rotate(deg) {
   angle = deg === 360 ? deg : ((deg % 360) + 360) % 360
   $('.rotate input').value = angle
   $('output', panel).value = angle + '°'
-  drawBottle3D($('canvas', panel), selected, angle, volume)
+  drawBottle3D($('canvas', panel), texture, selected, angle, volume)
 }
 window.addEventListener('resize', () => rotate(angle))
 
@@ -450,6 +487,13 @@ document.addEventListener('click', (event) => {
     dropdown(false)
     trigger.focus({ preventScroll: true })
   }
+  if (data.product) {
+    if (target.matches('a') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return
+    event.preventDefault()
+    productOrigin = { url: location.href, top: scrollY, control: document.activeElement }
+    history.pushState({ fromShop: true }, '', '#produto/' + data.product)
+    return productPanel(data.product)
+  }
   if (target.matches('[href="#colecao"]')) filter('all')
   if (target.matches('a') || 'close' in data) {
     panel.close()
@@ -469,7 +513,6 @@ document.addEventListener('click', (event) => {
   if (target.classList.contains('theme')) return theme(document.documentElement.dataset.theme !== 'dark')
   if (data.open) return views[data.open]()
   if (data.filter) return filter(data.filter)
-  if (data.product) return productPanel(data.product)
   if (data.save) {
     if (saved.has(data.save)) saved.delete(data.save)
     else saved.add(data.save)
@@ -503,10 +546,12 @@ document.addEventListener('click', (event) => {
   if (data.answer) {
     answers.push(Number(data.answer))
     quiz()
+    transitionIn($('.quiz-inner, .quiz-result', panel), { x: 12 })
   }
   if ('back' in data) {
     answers.pop()
     quiz()
+    transitionIn($('.quiz-inner', panel), { x: -12 })
   }
 })
 document.addEventListener('keydown', (e) => {
@@ -519,3 +564,32 @@ document.addEventListener('focusin', (e) => {
   if (!e.target.closest('.nav-drop')) dropdown(false)
 })
 mobile.addEventListener('change', () => dropdown(false))
+
+// A ficha tem um endereço compartilhável e conserva a posição e os filtros da vitrine.
+function leaveProduct() {
+  if (!location.hash.startsWith('#produto/')) return
+  if (history.state?.fromShop) history.back()
+  else {
+    history.replaceState(null, '', '#colecao')
+    $('#colecao').scrollIntoView({ behavior: 'instant' })
+  }
+}
+function restoreProduct() {
+  const p = product(location.hash.match(/^#produto\/([a-z-]+)$/)?.[1])
+  if (p) return productPanel(p.id)
+  if (panel.dataset.view === 'product') panel.close()
+  // Ao voltar para uma âncora, o navegador pode focar o início da seção.
+  // Retome o cartão ou menu de origem sem tirar o foco de uma sacola aberta.
+  if (productOrigin?.url === location.href) {
+    window.scrollTo({ top: productOrigin.top, behavior: 'instant' })
+    if (!panel.open && productOrigin.control.isConnected) {
+      productOrigin.control.focus({ preventScroll: true })
+    }
+  }
+  productOrigin = null
+}
+panel.addEventListener('close', () => {
+  if (panel.dataset.view === 'product') leaveProduct()
+})
+window.addEventListener('hashchange', restoreProduct)
+restoreProduct()

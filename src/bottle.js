@@ -25,12 +25,12 @@ function backLabel(stock, p, volume) {
   ctx.globalAlpha = 1
   ctx.fillStyle = '#381c26'
   ctx.textAlign = 'center'
-  ctx.font = '500 35px "Playfair Display", Georgia, serif'
+  ctx.font = '500 35px "Bodoni Moda", Georgia, serif'
   ctx.fillText('SENCIÉR', w / 2, 64)
   ctx.font = '600 12px Archivo, sans-serif'
   ctx.fillText('B  E  A  U  T  Y', w / 2, 86)
   ctx.fillRect(w / 2 - 22, 113, 44, 1)
-  ctx.font = '500 24px "Playfair Display", Georgia, serif'
+  ctx.font = '500 24px "Bodoni Moda", Georgia, serif'
   ctx.fillText(p.name, w / 2, 157, 222)
   ctx.font = '600 17px Archivo, sans-serif'
   ctx.fillText('MODO DE USO', w / 2, 210)
@@ -101,8 +101,7 @@ function atomizer(ctx, image, angle) {
   ctx.restore()
 }
 
-export function drawBottle3D(canvas, p, degrees = 0, volume = 200) {
-  const image = document.querySelector(`.flacon[data-id="${p.id}"] img`)
+export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
   if (!image?.naturalWidth || !canvas.clientHeight) return
   const width = canvas.clientWidth,
     height = canvas.clientHeight

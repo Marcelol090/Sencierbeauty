@@ -1,6 +1,6 @@
 # Senciér Beauty
 
-Vitrine responsiva em português do Brasil para Belle Âme, Libéra, Noir Velvet e Doux Pistacchio. O site usa HTML, CSS e JavaScript com Vite. O build inclui as imagens WebP, os ícones Lucide e as fontes Playfair Display e Archivo.
+Vitrine responsiva em português do Brasil para Belle Âme, Libéra, Noir Velvet e Doux Pistacchio. O site usa HTML, CSS e JavaScript com Vite. O build inclui as imagens WebP, os ícones Lucide e as fontes Bodoni Moda e Archivo. A direção visual, as fontes consultadas e as decisões de interação estão em [DESIGN.md](DESIGN.md).
 
 ## Execução
 
@@ -13,14 +13,15 @@ npm run dev
 
 Para conferir a versão de publicação, execute `npm run build` e `npm run preview`. O diretório `dist/` pode ser servido em hospedagem estática, na raiz ou em um subdiretório. O site usa caminhos relativos. Recomenda-se HTTPS para a cópia do pedido.
 
-## Coleção em movimento
+## Escolha da fragrância
 
-A abertura reúne seis frascos em uma meia-lua. Use as setas, arraste os frascos ou toque no nome central para pular à composição correspondente. A página também pode ser percorrida com a rolagem comum, nos dois sentidos.
+A abertura usa a imagem de Belle Âme e um único atalho para a vitrine. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme e Doux Pistacchio. **Me ajude a escolher** abre o quiz.
 
-* Em `#composicoes`, a rolagem avança pelas seis pirâmides olfativas. Os pontos e as setas permitem escolher outra fragrância diretamente. No celular, também é possível deslizar para os lados.
-* Em `#dossie`, o seletor muda o frasco. Arraste ou use o controle deslizante para girar a ilustração. Os botões Frente e Verso mostram as duas faces. As artes e os dados de uso são ilustrativos.
-* Com menos movimento no sistema ou em janelas de pouca altura, o painel deixa de prender a posição e mantém os controles de navegação. A grade tem 12, 8 ou 4 colunas.
-* O catálogo comercial em `#colecao` continua com quatro itens. Ambre Caramel e Sol Doré são propostas de nome e de notas, pendentes de aprovação da Senciér. As duas prévias ficam fora da sacola, dos kits e das recomendações de compra. Os dados ficam em `src/catalog.js`. A roda, o painel de notas e o dossiê ficam em `src/experience.js` e `src/experience.css`.
+A vitrine tem três colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
+
+* **Explorar a meia-lua** abre a seção opcional depois dos produtos. A rolagem percorre as seis pirâmides olfativas. As setas, o teclado, os pontos e o arraste também permitem escolher um frasco. Em telas de pouca altura ou com movimento reduzido, a seção permanece no fluxo normal da página e usa os controles manuais.
+* A ficha de cada fragrância tem endereço próprio, como `#produto/belle-ame`. As notas, os volumes, o preço e a compra ficam disponíveis antes de acionar **Ver em 360°**. O giro é ilustrativo.
+* O catálogo em `src/catalog.js` mantém quatro itens à venda. Ambre Caramel e Sol Doré são prévias da meia-lua, com nomes e notas pendentes de aprovação da Senciér. Ficam fora da vitrine, da sacola, dos kits e das recomendações de compra.
 
 ### Inspirações olfativas
 
@@ -62,7 +63,7 @@ Conforme o protótipo, três frascos de 200 mL recebem R$ 30 de desconto no tota
 
 ## Identidade e revisão da marca
 
-A assinatura em `src/wordmark.svg` foi redesenhada a partir da captura enviada. As imagens em `public/images/` são composições geradas com base nas referências da marca. A foto fornecida mostrava três fragrâncias. A arte de Doux Pistacchio é uma proposta inspirada no quarto item do protótipo. Os modelos ilustrativos de `src/bottle.js` projetam as artes da abertura sobre o frasco cilíndrico e mostram uma ficha de uso no verso.
+A assinatura em `src/wordmark.svg` foi redesenhada a partir da captura enviada. As imagens em `public/images/` são composições geradas com base nas referências da marca. A foto fornecida mostrava três fragrâncias. A arte de Doux Pistacchio é uma proposta inspirada no quarto item do protótipo. Os modelos ilustrativos de `src/bottle.js` projetam as artes dos frascos da meia-lua sobre o frasco cilíndrico e mostram uma ficha de uso no verso.
 
 Antes do lançamento comercial, a equipe deve conferir os rótulos, os dados de composição, a concentração, os preços, as condições de entrega e de troca e o canal de atendimento. As licenças de fontes e ícones ficam em `public/licenses/`.
 
@@ -73,4 +74,4 @@ npx playwright install chromium
 npm test
 ```
 
-A configuração utiliza `/usr/bin/chromium` quando disponível. Para escolher outro executável, defina `CHROMIUM_PATH`. A suíte cria um build novo e inicia um servidor local de teste na porta 4173. Inclui rolagem progressiva e reversa, gestos de toque, movimento reduzido, fluxos de compra, teclado, visualização em 360°, persistência, navegação, captura de telas e verificações automáticas com axe-core no Chromium. Os projetos de celular e computador também verificam larguras de 320 a 1920 px. Use `npm test -- --reporter=html` para gerar um relatório com as capturas anexadas.
+A configuração utiliza `/usr/bin/chromium` quando disponível. Para escolher outro executável, defina `CHROMIUM_PATH`. A suíte cria um build novo e inicia um servidor local de teste na porta 4173. As duas resoluções principais são 390 × 844 e 1440 × 900 px. Inclui rolagem progressiva e reversa, gestos de toque, movimento reduzido, fluxos de compra, teclado, visualização em 360°, persistência, navegação, captura de telas e verificações automáticas com axe-core no Chromium. Os projetos de celular e computador também verificam larguras de 320 a 1920 px. Use `npm test -- --reporter=html` para gerar um relatório com as capturas anexadas.

@@ -10,6 +10,7 @@ export const FREE_SHIPPING = 14900
 export const PRODUCTS = [
   {
     id: 'belle-ame',
+    profile: 'Doce e floral, com pera e baunilha.',
     name: 'Belle Âme',
     inspiration: 'La Vie Est Belle',
     family: 'Floral Gourmand',
@@ -28,6 +29,7 @@ export const PRODUCTS = [
   },
   {
     id: 'libera',
+    profile: 'Floral, com lavanda e jasmim.',
     name: 'Libéra',
     inspiration: 'Libre',
     family: 'Floral Aromático',
@@ -46,6 +48,7 @@ export const PRODUCTS = [
   },
   {
     id: 'noir-velvet',
+    profile: 'Jasmim e cacau para a noite.',
     name: 'Noir Velvet',
     inspiration: 'Good Girl',
     family: 'Oriental Noturno',
@@ -64,6 +67,7 @@ export const PRODUCTS = [
   },
   {
     id: 'doux-pistacchio',
+    profile: 'Doce e cremoso, com pistache e chantilly.',
     name: 'Doux Pistacchio',
     inspiration: 'Kayali Yum Pistachio Gelato | 33',
     family: 'Gourmand Cremoso',

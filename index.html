@@ -32,20 +32,18 @@
               aria-controls="collection-menu"
               id="open-collection"
             >
-              Coleção <i data-icon="ChevronDown"></i>
+              Fragrâncias <i data-icon="ChevronDown"></i>
             </button>
             <div id="collection-menu" hidden></div>
           </div>
-          <a href="#composicoes">Composições</a>
-          <a href="#dossie">Dossiê 360°</a>
           <a href="#kits">Kits</a>
+          <a href="#essencia">A Senciér</a>
         </nav>
         <button type="button" data-open="menu" class="mobile icon" aria-label="Menu">
           <i data-icon="Menu"></i>
         </button>
         <a class="brand" href="#inicio" aria-label="Senciér Beauty, início"></a>
         <nav class="tools" aria-label="Ferramentas">
-          <button class="quiz-link" data-open="quiz"><i data-icon="Sparkles"></i>Quiz olfativo</button>
           <button class="icon desktop" data-open="search" aria-label="Buscar">
             <i data-icon="Search"></i>
           </button>
@@ -59,154 +57,118 @@
       </div>
     </header>
     <main>
-      <section class="hero" aria-roledescription="carrossel" aria-label="Body splashes Senciér">
-        <div class="garden" aria-hidden="true">
-          <img src="/images/jardim.webp" alt="" fetchpriority="high" />
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="campaign">
+          <img
+            class="hero-photo"
+            src="/images/belle-ame-cetim.webp"
+            width="1774"
+            height="887"
+            fetchpriority="high"
+            alt="Body splash Belle Âme sobre cetim rosé, ao lado de uma íris"
+          />
         </div>
-        <div class="hero-in wrap grid">
+        <div class="wrap grid hero-in">
           <div class="copy">
-            <p class="eyebrow">Body splash de alta perfumaria</p>
-            <h1>Sua pele, <br /><em>sua assinatura.</em></h1>
+            <p class="eyebrow">Coleção Senciér</p>
+            <h1 id="hero-title">Belle <em>Âme</em></h1>
             <p class="intro">
-              Fragrâncias com 7% de essência fina que evoluem na pele e deixam um rastro só seu.
+              Body splash floral de pera e íris, com a doçura da baunilha e do pralinê.
             </p>
-            <a class="btn" href="#colecao">Explorar coleção <i data-icon="ArrowRight"></i></a>
-          </div>
-          <a href="#composicoes" class="scroll-hint">
-            <i data-icon="ArrowDown"></i> Descobrir as composições
-          </a>
-          <div class="orbit">
-            <div class="wheel">
-              <div class="crescent" aria-hidden="true"><b></b><b></b><b></b></div>
-              <div class="flacons"></div>
-            </div>
-            <div class="controls">
-              <button class="icon round" data-step="-1" aria-label="Fragrância anterior">
-                <i data-icon="ArrowLeft"></i>
-              </button>
-              <div class="wheel-info">
-                <a class="wheel-name" href="#composicoes" aria-live="polite">Belle Âme</a>
-                <div class="wheel-dots" aria-hidden="true"></div>
-              </div>
-              <button class="icon round" data-step="1" aria-label="Próxima fragrância">
-                <i data-icon="ArrowRight"></i>
-              </button>
-            </div>
+            <a class="btn" href="#colecao">Ver fragrâncias <i data-icon="ArrowDown"></i></a>
           </div>
         </div>
       </section>
-      <section id="composicoes" aria-label="Composições olfativas" tabindex="-1">
+      <section id="colecao" class="wrap section" aria-labelledby="shop-title" tabindex="-1">
+        <div class="section-top">
+          <h2 id="shop-title">Fragrâncias</h2>
+          <div class="filters" role="group" aria-label="Filtrar fragrâncias por perfil">
+            <button aria-pressed="true" data-filter="all">Todas</button>
+            <button aria-pressed="false" data-filter="gourmand">Doces</button>
+            <button aria-pressed="false" data-filter="floral">Florais</button>
+            <button aria-pressed="false" data-filter="oriental">Noturnas</button>
+          </div>
+          <button class="text-link finder" data-open="quiz">
+            Me ajude a escolher <i data-icon="ArrowUpRight"></i>
+          </button>
+        </div>
+        <p id="filtered" class="sr" role="status"></p>
+        <div class="products">
+          <div id="products"></div>
+          <aside id="meia-lua" class="invitation" aria-labelledby="moon-title">
+            <div>
+              <p class="eyebrow">Meia-lua Senciér</p>
+              <h3 id="moon-title">Da saída <br /><em>ao fundo.</em></h3>
+              <p>Gire os frascos e conheça as notas que aparecem na pele com o passar das horas.</p>
+              <button
+                id="toggle-wheel"
+                class="text-link"
+                aria-expanded="false"
+                aria-controls="composicoes"
+              >
+                <span>Explorar a meia-lua</span><i data-icon="ChevronDown"></i>
+              </button>
+            </div>
+            <img
+              src="/images/colecao-mobile.webp"
+              width="971"
+              height="1619"
+              alt="Libéra, Belle Âme e Noir Velvet"
+              loading="lazy"
+            />
+          </aside>
+        </div>
+      </section>
+      <section id="composicoes" aria-label="Meia-lua de fragrâncias" tabindex="-1" hidden>
         <div class="story">
-          <div class="story-bgs" aria-hidden="true"></div>
           <div class="story-frame wrap">
             <div class="story-top">
-              <h2 class="eyebrow">Composições</h2>
-              <div class="counter"><span class="chapter"></span><span class="scale"></span>06</div>
+              <h2 class="eyebrow">Meia-lua Senciér</h2>
+              <a class="skip-wheel text-link" href="#kits">Ir aos kits <i data-icon="ArrowDown"></i></a>
+              <button class="close-wheel" type="button">Fechar <i data-icon="X"></i></button>
             </div>
             <div class="story-content grid">
               <div class="story-primary">
-                <div class="story-copy">
-                  <div class="family"></div>
+                <div class="story-copy" aria-live="polite" aria-atomic="true">
+                  <p class="family"></p>
                   <h3 class="scent-name"></h3>
                   <p class="inspiration">Inspiração <strong></strong></p>
                   <p class="scent-description"></p>
                 </div>
-                <a href="#dossie" class="btn open-file"><i data-icon="Rotate3d"></i> Dossiê 360°</a>
+                <div class="story-action"></div>
               </div>
-              <div class="still-life" aria-hidden="true">
-                <div class="halo"></div>
-                <div class="botanicals"></div>
+              <div class="orbit" aria-label="Frascos" role="group" aria-roledescription="carrossel">
+                <div class="wheel">
+                  <div class="crescent" aria-hidden="true"></div>
+                  <div class="flacons"></div>
+                </div>
+                <div class="controls">
+                  <button class="icon round" data-step="-1" aria-label="Fragrância anterior">
+                    <i data-icon="ArrowLeft"></i>
+                  </button>
+                  <span class="counter"><span class="chapter"></span> / 06</span>
+                  <button class="icon round" data-step="1" aria-label="Próxima fragrância">
+                    <i data-icon="ArrowRight"></i>
+                  </button>
+                </div>
               </div>
               <dl class="pyramid">
                 <div>
-                  <dt><i data-icon="Sunrise"></i>Saída</dt>
+                  <dt>Saída</dt>
                   <dd></dd>
                 </div>
                 <div>
-                  <dt><i data-icon="Flower2"></i>Coração</dt>
+                  <dt>Coração</dt>
                   <dd></dd>
                 </div>
                 <div>
-                  <dt><i data-icon="Layers2"></i>Fundo</dt>
+                  <dt>Fundo</dt>
                   <dd></dd>
                 </div>
               </dl>
             </div>
-            <div class="scent-nav" role="group" aria-label="Escolher composição">
-              <button class="round icon" data-next="-1" aria-label="Composição anterior">
-                <i data-icon="ArrowLeft"></i>
-              </button>
-              <div class="scent-list"></div>
-              <button class="round icon" data-next="1" aria-label="Próxima composição">
-                <i data-icon="ArrowRight"></i>
-              </button>
-            </div>
+            <div class="scent-list" role="group" aria-label="Escolher composição"></div>
           </div>
-        </div>
-      </section>
-      <section id="dossie" aria-labelledby="file-title" tabindex="-1">
-        <div class="file-body wrap grid">
-          <div class="file-heading">
-            <p class="eyebrow">O frasco em detalhe</p>
-            <h2 id="file-title">Dossiê <em>360°</em></h2>
-            <label class="choose-scent">
-              <span class="sr">Fragrância do dossiê</span>
-              <select id="file-scent"></select
-              ><i data-icon="ChevronDown"></i>
-            </label>
-          </div>
-          <div class="file-view">
-            <div class="file-art">
-              <div class="meridian" aria-hidden="true"></div>
-              <canvas class="file-bottle" role="img"></canvas>
-            </div>
-            <div class="file-turn">
-              <button class="icon round" data-turn="-45" aria-label="Girar dossiê à esquerda">
-                <i data-icon="ArrowLeft"></i>
-              </button>
-              <label>
-                <span class="sr">Rotação do dossiê</span>
-                <input type="range" min="0" max="360" value="0" step="1" />
-              </label>
-              <button class="icon round" data-turn="45" aria-label="Girar dossiê à direita">
-                <i data-icon="ArrowRight"></i>
-              </button>
-            </div>
-            <p><span class="angle">0°</span> · Arraste para girar</p>
-          </div>
-          <div class="file-info">
-            <div class="file-tabs" role="group" aria-label="Visualização do frasco">
-              <button data-face="0" aria-pressed="true">Frente</button>
-              <button data-face="180" aria-pressed="false">Verso</button>
-            </div>
-            <div class="file-reading"></div>
-            <div class="file-action"></div>
-          </div>
-        </div>
-      </section>
-      <section id="colecao" class="wrap section">
-        <div class="section-top">
-          <h2>Nossa coleção</h2>
-          <div class="filters" role="group" aria-label="Filtrar por família olfativa">
-            <button aria-pressed="true" data-filter="all">Todas</button>
-            <button aria-pressed="false" data-filter="floral">Floral</button>
-            <button aria-pressed="false" data-filter="oriental">Oriental</button>
-            <button aria-pressed="false" data-filter="gourmand">Gourmand</button>
-          </div>
-        </div>
-        <div class="grid products" id="products"></div>
-        <p id="filtered" class="sr" role="status"></p>
-      </section>
-      <section class="feature" id="quiz">
-        <img src="/images/ritual.webp" alt="Névoa do body splash Belle Âme" loading="lazy" />
-        <div>
-          <p class="eyebrow">Quiz olfativo</p>
-          <h2>Qual é a sua <br /><em>assinatura?</em></h2>
-          <p>
-            Conte um pouco sobre o seu gosto em três perguntas e descubra qual fragrância combina com
-            você.
-          </p>
-          <button class="btn" data-open="quiz">Fazer o quiz <i data-icon="ArrowRight"></i></button>
         </div>
       </section>
       <section id="kits" class="wrap section">
@@ -217,18 +179,24 @@
         <div class="grid" id="sets"></div>
       </section>
       <section class="about" id="essencia">
+        <div class="ritual">
+          <img
+            src="/images/ritual.webp"
+            width="1402"
+            height="561"
+            loading="lazy"
+            alt="Aplicação do body splash Belle Âme no pescoço"
+          />
+        </div>
         <div class="wrap grid">
           <div class="statement">
             <p class="eyebrow">A Senciér</p>
-            <h2>Beleza que se sente <em>antes de se ver.</em></h2>
+            <h2>Perfume <em>na pele.</em></h2>
             <p>
-              Da primeira borrifada ao perfume que fica nos pulsos, cada body splash Senciér revela suas
-              notas aos poucos. A coleção tem 7% de essência fina. Use uma de cada vez ou combine duas na
-              pele.
+              Com 7% de essência fina, nossos body splashes revelam as notas aos poucos. Use uma
+              fragrância por vez ou combine duas na pele.
             </p>
-            <a class="text-link" href="#dossie"
-              >Explorar o frasco em 360° <i data-icon="Rotate3d"></i
-            ></a>
+            <a class="text-link" href="#colecao">Ver fragrâncias <i data-icon="ArrowUp"></i></a>
           </div>
           <div class="faq">
             <details open>
@@ -271,7 +239,7 @@
         <div class="foot-links">
           <a href="#inicio" class="brand" aria-label="Senciér Beauty, voltar ao início"></a>
           <a href="#colecao">Coleção</a><a href="#essencia">A Senciér</a><a href="#kits">Kits</a
-          ><button data-open="quiz">Quiz olfativo</button>
+          ><button data-open="quiz">Me ajude a escolher</button>
           <button class="theme"><i data-icon="Moon"></i>Tema escuro</button>
         </div>
         <div class="legal">

@@ -1,0 +1,47 @@
+# Senciér Beauty · Direção de arte e interação
+
+Revisão de 12 de dezembro de 2026 para a loja de body splashes. O ponto de partida foi a vitrine existente, o Guia Oficial de Design e o protótipo da marca. A primeira tarefa de quem chega é encontrar um perfil de perfume e comparar preços. O conteúdo editorial dá contexto à escolha.
+
+## Hierarquia e direção de arte
+
+A capa apresenta Belle Âme em uma única cena de cetim e íris. O frasco diagonal ocupa o lado direito da imagem no desktop. No celular, a imagem vem antes do título, e “Ver fragrâncias” leva diretamente aos produtos. A imagem de aplicação aparece perto das orientações de uso. As duas imagens têm funções diferentes, apresentar o frasco e mostrar a escala na mão.
+
+A abertura usa a nova composição digital `public/images/belle-ame-cetim.webp`, criada com as referências de embalagem do projeto. Ela é uma ilustração de campanha. A vitrine reutiliza as quatro artes de produto e o 360° usa os recortes do catálogo. As artes de terceiros consultadas serviram apenas para pesquisa.
+
+- Na [categoria Body Mist da PHLUR](https://phlur.com/collections/body-mist), a captura de desktop mostrou frascos em fundos claros, volumes e ações alinhadas, com quatro produtos por linha. Adotamos a escala consistente, com três colunas para acomodar os perfis em português.
+- Na [perfumaria Diptyque](https://www.diptyqueparis.com/en_us/l/fragrances.html), a captura mostrou fotografias de contexto, blocos de texto e séries de produtos. A Senciér alterna a escala entre capa, catálogo e ritual. As duas páginas foram inspecionadas visualmente usando capturas de 1440 px no Firecrawl. Essa observação não mede conversão nem descreve o comportamento móvel dessas lojas.
+- O [estudo de saúde e beleza do Baymard](https://baymard.com/research-articles/health-and-beauty-ux-research), publicado em fevereiro de 2026, e o [artigo sobre listagens](https://baymard.com/research-articles/product-listing-information) orientaram o uso de imagens complementares e informação comparável. A pesquisa americana serve de referência. Não houve pesquisa própria com clientes da Senciér.
+
+## Grade e componentes
+
+A página usa a grade de 12, 8 e 4 colunas do guia. A largura útil chega a 1320 px. As calhas principais são de 24 px no desktop e 16 px no celular. Para a vitrine, `repeat(auto-fill, minmax(...))` mantém a largura de cada posição depois de filtrar. O cálculo limita a linha a três produtos no desktop e dois abaixo de 941 px. Cada produto precisa de pelo menos 156 px no celular. Quando o espaço é menor, a grade quebra para uma coluna. Referência técnica em [Una Kravets, One line layouts](https://web.dev/articles/one-line-layouts).
+
+Em 390 × 844 px, duas fotos de 171 × 214 px deixam nome, perfil, 200 mL e R$ 64,90 visíveis ao mesmo tempo. Na alternativa de uma coluna, só o primeiro preço cabe. O botão + adiciona 200 mL. Tocar no nome ou na foto abre a ficha, onde os três volumes, as notas e o botão de compra ficam disponíveis mesmo se o 360° não carregar.
+
+O filtro Doces inclui as famílias Floral Gourmand e Gourmand Cremoso. “Me ajude a escolher” fica na mesma área dos filtros. Os dois perfumes em prévia têm identificação própria e ficam fora da sacola.
+
+## Tipografia e cor
+
+| Elemento | Decisão de projeto |
+| --- | --- |
+| Marca | Manter o desenho vetorial original da Senciér |
+| Títulos | Bodoni Moda variável, tamanho óptico 14 na capa e 10 nos demais títulos. Itálico reservado para ênfase |
+| Leitura | Archivo em 16 px nos perfis e 18 px nos preços. Texto sem truncamento |
+| Fundo e contraste | Marfim `#fffdf9`, tinta `#341a22`, ameixa `#45212e` |
+| Acentos | Rosé malva `#863e55` em links e detalhes. O filtro ativo também tem peso maior e sublinhado |
+
+O trabalho de Ellen Lupton em [Thinking with Type, 3ª edição](https://papress.com/products/thinking-with-type-3-edition) orientou a separação entre títulos, texto, alinhamento e grade. [Tiffany Wardle, The Type Founders](https://thetypefounders.com/world-of-type/typography-trends-in-2026/) destaca o uso contextual de tipografia expressiva e contida. No primeiro ensaio, a configuração automática da Bodoni deixava traços quase invisíveis. A revisão óptica preserva as hastes finas em telas menores.
+
+A pesquisa [All the Feels, Adobe, 2026](https://www.adobe.com/express/learn/blog/microtrend-all-the-feels) inspirou a atenção ao tecido, vidro e metal. A [previsão WGSN e Coloro para 2027](https://www.wgsn.com/en/blog/colour-year-2027-luminous-blue) aponta Luminous Blue. Como a identidade já é reconhecível pelos tons quentes, mantivemos a paleta da marca. Previsões de moda não comprovam preferência de compra.
+
+## Movimento e rolagem
+
+- O scroll nativo controla a página. A foto da capa se desloca em até 7% no desktop e se funde ao marfim durante a saída. A foto do ritual muda de escala em 4%. Os efeitos usam linhas do tempo CSS e ficam estáticos onde não há suporte.
+- Ao filtrar, o produto que permanece no mesmo lugar fica parado. Os cartões que mudam de posição indicam a direção em até 18 px por 200 ms. No quiz, voltar inverte o sentido da passagem. A informação sempre está disponível durante essas transições.
+- A meia-lua começa fechada. Depois de aberta, a rolagem avança as notas nos dois sentidos. A pessoa pode usar setas, gesto lateral, teclado, seleção direta, “Ir aos kits” ou “Fechar”. Em telas baixas ou com movimento reduzido não há fixação. A preferência do sistema é observada em tempo real.
+- Em [Designing Interface Animation](https://rosenfeldmedia.com/books/designing-interface-animation/) e no [trecho publicado em A List Apart](https://alistapart.com/article/designing-interface-animation/), Val Head relaciona movimento, orientação e marca. Os tempos escolhidos também consideram a [prática de Emil Kowalski](https://emilkowal.ski/ui/great-animations), o [guia de scroll do Chrome](https://developer.chrome.com/docs/css-ui/scroll-driven-animations) e o [critério 2.3.3 do W3C](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+- Discussões sobre [conteúdo que demora a aparecer](https://www.reddit.com/r/web_design/comments/odwxj0/anyone_else_sick_of_fade_in_content_on_scroll/) e [perda de controle do scroll](https://www.reddit.com/r/web_design/comments/6fngzw/horrible_scroll_hijacking_by_apple/) foram consultadas pelos trechos públicos indexados. São opiniões de participantes. Para a Senciér, evitar esconder preços em animações e oferecer uma saída da seção fixa foram decisões de projeto.
+
+## Verificação
+
+`npm test` valida o build no Chromium. Inclui a comparação entre uma e duas colunas, compra pelos cards e pela ficha, fallback do 360°, carrinho, descontos, navegação por teclado, toque emulado, redução de movimento e auditoria automática de acessibilidade. Testes em aparelhos físicos e sessões com clientes ainda são recomendados.

@@ -20,27 +20,31 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
 
-test('vitrine, navegação, carrossel e famílias', async ({ page, isMobile }) => {
-  const next = page.getByLabel('Próxima fragrância')
-  for (const name of [
-    'Noir Velvet',
-    'Sol Doré',
-    'Ambre Caramel',
-    'Doux Pistacchio',
-    'Libéra',
-    'Belle Âme',
-  ]) {
-    await next.click()
-    await expect(page.locator('.wheel-name')).toContainText(name)
-  }
+test('abertura, navegação e filtros da vitrine', async ({ page, isMobile }) => {
+  await expect(page.locator('.hero a, .hero button')).toHaveCount(1)
+  await expect(page.locator('.hero a')).toHaveAccessibleName('Ver fragrâncias')
+  await expect(page.locator('.hero .intro')).toContainText('Body splash')
+  await expect(page.locator('.hero a')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#composicoes')).toBeHidden()
   await expect(page.locator('.copy .btn svg')).toBeVisible()
   await page.locator('.copy a').click()
   await expect(page).toHaveURL(/#colecao$/)
   await expect(page.locator('.section-top').first()).toBeInViewport()
+  const boxes = await page.locator('.product .photo').evaluateAll((photos) =>
+    photos.map((p) => {
+      const { width, height, y } = p.getBoundingClientRect()
+      return { width, height, y }
+    }),
+  )
+  expect(boxes.filter((b) => b.y === boxes[0].y)).toHaveLength(isMobile ? 2 : 3)
+  for (const box of boxes) {
+    expect(box.width).toBeCloseTo(boxes[0].width, 0)
+    expect(box.height).toBeCloseTo(boxes[0].height, 0)
+  }
   for (const [filter, count] of [
     ['floral', 2],
     ['oriental', 1],
-    ['gourmand', 1],
+    ['gourmand', 2],
     ['all', 4],
   ]) {
     await page.locator(`[data-filter="${filter}"]`).click()
@@ -143,7 +147,7 @@ test('sem a área de transferência, cliente pode copiar manualmente', async ({ 
   await expect(page.locator('textarea')).toHaveValue(/Libéra.*64,90/)
 })
 test('quiz, retorno e refazer com desempate pelas notas', async ({ page }) => {
-  await open(page, 'quiz')
+  await page.locator('#colecao').getByRole('button', { name: 'Me ajude a escolher' }).click()
   const answer = (i) => page.locator(`[data-answer="${i}"]`).click()
   await answer(1)
   await page.locator('[data-back]').click()
@@ -185,8 +189,12 @@ test('sem rolagem horizontal e todas as imagens carregadas', async ({ page, isMo
     })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     const cta = await page.locator('.copy .btn').boundingBox()
-    const controls = await page.locator('.controls').boundingBox()
-    expect(cta.y + cta.height).toBeLessThan(controls.y)
+    const first = await page.locator('.product').first().boundingBox()
+    const last = await page.locator('.product').last().boundingBox()
+    const invitation = await page.locator('#meia-lua').boundingBox()
+    expect(cta.y + cta.height).toBeLessThan(first.y)
+    expect(last.y).toBeLessThanOrEqual(invitation.y)
+    await expect(page.locator('#composicoes')).toBeHidden()
     for (const view of ['cart', 'search', 'saved', 'quiz']) {
       await open(page, view)
       expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -203,12 +211,7 @@ test('setas de teclado e registro visual da vitrine e do produto', async ({ page
       await image.decode()
     }
   })
-  await testInfo.attach('Vitrine', { body: await page.screenshot(), contentType: 'image/png' })
-  await page.locator('[data-step="1"]').focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.locator('.wheel-name')).toHaveText('Noir Velvet')
-  await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('.wheel-name')).toHaveText('Belle Âme')
+  await testInfo.attach('Abertura', { body: await page.screenshot(), contentType: 'image/png' })
   await page.locator('.photo [data-product=libera]').click()
   await page.locator('[data-volume="30"]').click()
   await expect(page.locator('.photo-caption')).toBeVisible()
@@ -242,16 +245,15 @@ async function position(page, index) {
   }, index)
 }
 
-test('rolagem nos dois sentidos segue a composição e libera a próxima seção', async ({
+test('rolagem na meia-lua acompanha as notas nos dois sentidos e libera os kits', async ({
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('#toggle-wheel').click()
   const stage = page.locator('.story')
   const top = (await page.locator('.masthead').boundingBox()).height
-  const nav = page.locator('.scent-nav')
+  const nav = page.locator('.scent-list')
   await expect(stage).toHaveCSS('position', 'sticky')
-  await position(page, 0)
-  await expect(page.locator('.wheel-name')).toHaveText('Noir Velvet')
   for (const i of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
     await position(page, i)
     const [id, name, reference, note] = chapters[i]
@@ -259,7 +261,6 @@ test('rolagem nos dois sentidos segue a composição e libera a próxima seção
     await expect(page.locator('.scent-name')).toHaveText(name)
     await expect(page.locator('.inspiration strong')).toHaveText(reference)
     await expect(page.locator('.pyramid dd').first()).toContainText(note)
-    await expect(page.locator('.showing .ingredients')).toHaveAttribute('src', new RegExp('notas-' + id))
     await expect(page.locator('.scent-list [aria-pressed=true]')).toHaveAttribute(
       'data-index',
       String(i),
@@ -269,13 +270,11 @@ test('rolagem nos dois sentidos segue a composição e libera a próxima seção
     const layout = await page.evaluate(() => {
       const rect = (s) => document.querySelector(s).getBoundingClientRect()
       return (
-        rect('.showing .spray').top >= rect('.story-top').bottom - 2 &&
-        rect('.showing .spray').bottom < rect('.scent-nav').top &&
-        Math.abs(rect('.showing .spray').left + rect('.showing .spray').width / 2 - innerWidth / 2) <
-          innerWidth * 0.075 &&
+        rect('.wheel').top >= rect('.story-top').bottom &&
+        rect('.controls').bottom <= rect('.scent-list').top &&
         rect('.story-copy').top >= rect('.story-top').bottom &&
-        rect('.open-file').bottom <= rect('.scent-nav').top + 1 &&
-        rect('.pyramid').bottom <= rect('.scent-nav').top + 1
+        rect('.story-action').bottom <= rect('.scent-list').top + 1 &&
+        rect('.pyramid').bottom <= rect('.scent-list').top + 1
       )
     })
     expect(layout).toBe(true)
@@ -288,15 +287,13 @@ test('rolagem nos dois sentidos segue a composição e libera a próxima seção
   await position(page, 5)
   await page.mouse.move(192, 350)
   await page.mouse.wheel(0, 380)
-  await expect(page.locator('#dossie')).toBeInViewport({ ratio: 0.15 })
-  await expect(page.locator('#file-scent')).toHaveValue('sol-dore')
+  await expect(page.locator('#kits h2')).toBeInViewport()
 })
 
-test('roda por arraste, setas de composição e abertura do respectivo dossiê', async ({
-  page,
-  isMobile,
-}) => {
+test('arraste e teclado na meia-lua, giro na ficha do produto', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('#toggle-wheel').click()
+  await expect(page.locator('.story')).toBeInViewport({ ratio: 0.99 })
   const wheel = page.locator('.wheel')
   const drag = async (locator) => {
     const box = await locator.boundingBox()
@@ -318,53 +315,199 @@ test('roda por arraste, setas de composição e abertura do respectivo dossiê',
     }
   }
   await drag(wheel)
-  await expect(page.locator('.wheel-name')).toHaveText('Noir Velvet')
-  await page.locator('.wheel-name').click()
-  await expect(page.locator('.scent-name')).toHaveText('Noir Velvet')
-  await expect(page.locator('.story')).toBeInViewport({ ratio: 0.9 })
-  await drag(page.locator('.still-life'))
   await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
-  await page.locator('[data-next="1"]').focus()
+  await page.locator('[data-step="1"]').focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.scent-name')).toHaveText('Libéra')
-  await page.locator('.open-file').click()
-  await expect(page.locator('#dossie h2')).toBeInViewport()
-  await expect(page.locator('#file-scent')).toHaveValue('libera')
-  await expect(page.locator('.file-reading h3')).toHaveText('Libéra')
-  await page.locator('[data-face="180"]').click()
-  await expect(page.locator('.angle')).toHaveText('180°')
-  await page.locator('[data-face="0"]').click()
-  await expect(page.locator('.angle')).toHaveText('0°')
-  await drag(page.locator('.file-bottle'))
-  await expect(page.locator('.angle')).not.toHaveText('0°')
-  await page.locator('.file-action button').click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
+  await page.getByLabel('Próxima fragrância').click()
+  await expect(page.locator('.scent-name')).toHaveText('Libéra')
+  await page.locator('.story-action a').click()
   await expect(page.locator('#panel-title')).toHaveText('Libéra')
+  await expect(page.locator('.view-toggle')).toHaveAttribute('aria-pressed', 'false')
+  await page.locator('.view-toggle').click()
+  await drag(page.locator('dialog canvas'))
+  await expect(page.locator('output')).not.toHaveText('0°')
+  await close(page)
+  await expect(page).not.toHaveURL(/#produto/)
+  await expect(page.locator('.scent-name')).toHaveText('Libéra')
+  await page.locator('.close-wheel').click()
+  await expect(page.locator('#toggle-wheel')).toBeFocused()
+  await expect(page.locator('#composicoes')).toBeHidden()
 })
 
-test('movimento reduzido mantém as seis opções sem fixação e separa as prévias', async ({ page }) => {
+test('movimento reduzido deixa as seis opções manuais e as prévias fora da compra', async ({ page }) => {
+  await page.locator('#toggle-wheel').click()
   await expect(page.locator('.story')).toHaveCSS('position', 'relative')
-  await page.locator('.wheel-name').click()
-  await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
+  await expect(page.locator('#toggle-wheel')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.scent-name')).toHaveText('Noir Velvet')
   const scrolled = await page.evaluate(() => scrollY)
   for (let i = 0; i < chapters.length; i++) {
+    const [id, name, ref] = chapters[i]
     await page.locator('.scent-list button').nth(i).click()
-    await expect(page.locator('.scent-name')).toHaveText(chapters[i][1])
-    await expect(page.locator('.inspiration strong')).toHaveText(chapters[i][2])
+    await expect(page.locator('.scent-name')).toHaveText(name)
+    await expect(page.locator('.inspiration strong')).toHaveText(ref)
     expect(await page.evaluate(() => scrollY)).toEqual(scrolled)
-  }
-  await page.locator('.open-file').click()
-  await expect(page.locator('#file-scent')).toHaveValue('sol-dore')
-  for (const [id, name] of chapters) {
-    await page.locator('#file-scent').selectOption(id)
-    await expect(page.locator('.file-reading h3')).toHaveText(name)
-    await page.locator('[data-face="180"]').click()
-    await expect(page.locator('.file-reading')).toContainText('Como usar')
-    await page.locator('[data-face="0"]').click()
-    await expect(page.locator('.angle')).toHaveText('0°')
     const preview = ['ambre-caramel', 'sol-dore'].includes(id)
-    await expect(page.locator('.file-action button')).toHaveCount(preview ? 0 : 1)
-    if (preview) await expect(page.locator('[data-product="' + id + '"]')).toHaveCount(0)
+    await expect(page.locator('.story-action [data-product]')).toHaveCount(preview ? 0 : 1)
+    if (preview) {
+      await expect(page.locator('.family')).toContainText('Prévia')
+      await expect(page.locator('[data-product="' + id + '"]')).toHaveCount(0)
+      await expect(page.locator('.story-action')).not.toContainText('R$')
+    }
   }
-  await page.locator('.file-action a').click()
+  await page.locator('.story-action a').click()
   await expect(page.locator('#colecao h2')).toBeInViewport()
+})
+
+test('comparar doces e comprar pela vitrine com a meia-lua fechada', async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  const activate = (locator) => (isMobile ? locator.tap() : locator.click())
+  const screenshot = async (name) =>
+    testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+  await activate(page.locator('.hero a'))
+  await page.locator('.photo img').evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())))
+  await screenshot('Vitrine')
+  await activate(page.getByRole('button', { name: 'Doces', exact: true }))
+  const cards = page.locator('.product:visible')
+  await expect(cards.locator('h3')).toHaveText(['Belle Âme', 'Doux Pistacchio'])
+  await expect(cards.locator('.product-meta p')).toHaveText([
+    /Doce.*pera e baunilha/,
+    /Doce.*pistache e chantilly/,
+  ])
+  await expect(cards.locator('.price span')).toHaveText(['200 mL', '200 mL'])
+  await expect(cards.locator('.price strong')).toHaveText(['R$ 64,90', 'R$ 64,90'])
+  const bottom = isMobile ? (await page.locator('.dock').boundingBox()).y : page.viewportSize().height
+  for (const card of await cards.all()) {
+    const box = await card.boundingBox()
+    expect(box.y + box.height).toBeLessThan(bottom)
+    await expect(card.locator('.product-meta p')).toHaveCSS('font-size', '16px')
+    await expect(card.locator('.price strong')).toHaveCSS('font-size', '18px')
+    const add = await card.locator('[data-add]').boundingBox()
+    expect(Math.min(add.width, add.height)).toBeGreaterThanOrEqual(44)
+  }
+  await screenshot('Comparação de doces')
+  if (isMobile) {
+    const single = await page.addStyleTag({ content: '.products { --columns: 1 !important }' })
+    await screenshot('Alternativa em uma coluna')
+    const prices = await cards
+      .locator('.price strong')
+      .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().bottom))
+    expect(prices.filter((y) => y <= bottom)).toHaveLength(1)
+    await single.evaluate((el) => el.remove())
+  }
+  await activate(cards.first().locator('h3 a'))
+  await expect(page).toHaveURL(/#produto\/belle-ame$/)
+  await expect(page.locator('.detail dd')).toHaveCount(3)
+  await expect(page.locator('.detail dd').last()).toContainText('Baunilha')
+  await expect(page.locator('.buy')).toContainText('64,90')
+  await expect(page.locator('.buy')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('canvas')).toBeHidden()
+  await activate(page.locator('.buy'))
+  await expect(page.locator('.cart-item')).toContainText('Belle Âme')
+  await expect(page).toHaveURL(/#colecao$/)
+  await close(page)
+  await expect(cards).toHaveCount(2)
+  await activate(cards.nth(1).locator('[data-add]'))
+  await expect(page.locator('.cart-item')).toHaveCount(2)
+  await expect(page.locator('.totals')).toContainText('129,80')
+  await expect(page.locator('#toggle-wheel')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('.flacon')).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((e) => e.name.includes('/frasco-')),
+    ),
+  ).toBe(false)
+})
+
+test('endereço do produto, voltar à seleção e reabrir a ficha por link', async ({ page }) => {
+  await page.locator('.hero a').click()
+  await page.locator('[data-filter=gourmand]').click()
+  await page.locator('.photo [data-product=doux-pistacchio]').click()
+  await expect(page).toHaveURL(/#produto\/doux-pistacchio$/)
+  await page.goBack()
+  await expect(page.locator('dialog')).toBeHidden()
+  await expect(page.locator('[data-filter=gourmand]')).toHaveAttribute('aria-pressed', 'true')
+  await page.goForward()
+  await expect(page.locator('#panel-title')).toHaveText('Doux Pistacchio')
+  await page.goto('/?direto#produto/libera')
+  await expect(page.locator('#panel-title')).toHaveText('Libéra')
+  await close(page)
+  await expect(page).toHaveURL(/#colecao$/)
+  await expect(page.locator('#shop-title')).toBeInViewport()
+})
+
+test('se a arte do 360° falhar, a foto, as notas, os volumes e a compra continuam disponíveis', async ({
+  page,
+}) => {
+  await page.route('**/images/frasco-libera.webp', (route) => route.abort())
+  await page.locator('.photo [data-product=libera]').click()
+  await page.locator('.view-toggle').click()
+  await expect(page.locator('.view-toggle')).toHaveText('360° indisponível')
+  await expect(page.locator('.preview img')).toBeVisible()
+  await expect(page.locator('.detail dd').first()).toContainText('lavanda')
+  await page.locator('[data-volume="30"]').click()
+  await expect(page.locator('.buy span')).toHaveText('R$ 28,90')
+  await page.locator('.buy').click()
+  await expect(page.locator('.cart-item')).toContainText('Libéra')
+  await expect(page.locator('.totals')).toContainText('28,90')
+})
+
+test('a troca de preferência interrompe o movimento e mantém a escolha até o atalho dos kits', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const activate = (locator) => (isMobile ? locator.tap() : locator.click())
+  await activate(page.locator('.hero a'))
+  await expect
+    .poll(async () =>
+      page.evaluate(() =>
+        Math.abs(
+          document.querySelector('#colecao').getBoundingClientRect().top -
+            document.querySelector('.masthead').offsetHeight,
+        ),
+      ),
+    )
+    .toBeLessThan(1)
+  await activate(page.locator('[data-filter=gourmand]'))
+  await expect(page.locator('.product:visible')).toHaveCount(2)
+  await activate(page.locator('#toggle-wheel'))
+  await activate(page.locator('[data-step="1"]'))
+  await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
+  await expect(page.locator('.story')).toHaveCSS('position', 'relative')
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+    )
+    .toBe(0)
+  await activate(page.locator('.skip-wheel'))
+  await expect(page.locator('#kits h2')).toBeInViewport()
+})
+
+test('a abertura deixa o botão acima da barra inferior em janelas baixas', async ({
+  page,
+  isMobile,
+}) => {
+  for (const [width, height] of isMobile
+    ? [
+        [320, 568],
+        [360, 640],
+        [375, 667],
+        [390, 740],
+      ]
+    : [
+        [1024, 720],
+        [1280, 768],
+      ]) {
+    await page.setViewportSize({ width, height })
+    const cta = await page.locator('.hero a').boundingBox()
+    const limit = isMobile ? (await page.locator('.dock').boundingBox()).y : height
+    expect(cta.y + cta.height).toBeLessThan(limit)
+  }
 })
