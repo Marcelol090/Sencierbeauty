@@ -42,6 +42,18 @@ A pesquisa [All the Feels, Adobe, 2026](https://www.adobe.com/express/learn/blog
 - Em [Designing Interface Animation](https://rosenfeldmedia.com/books/designing-interface-animation/) e no [trecho publicado em A List Apart](https://alistapart.com/article/designing-interface-animation/), Val Head relaciona movimento, orientação e marca. Os tempos escolhidos também consideram a [prática de Emil Kowalski](https://emilkowal.ski/ui/great-animations), o [guia de scroll do Chrome](https://developer.chrome.com/docs/css-ui/scroll-driven-animations) e o [critério 2.3.3 do W3C](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
 - Discussões sobre [conteúdo que demora a aparecer](https://www.reddit.com/r/web_design/comments/odwxj0/anyone_else_sick_of_fade_in_content_on_scroll/) e [perda de controle do scroll](https://www.reddit.com/r/web_design/comments/6fngzw/horrible_scroll_hijacking_by_apple/) foram consultadas pelos trechos públicos indexados. São opiniões de participantes. Para a Senciér, evitar esconder preços em animações e oferecer uma saída da seção fixa foram decisões de projeto.
 
+### A meia-lua em movimento
+
+Em `lucarne.mp4`, por volta de 2 s, a névoa nasce no alto do frasco e dá passagem à cor seguinte. Aos 20 s, o foco muda para as matérias-primas em cartas ilustradas. A adaptação usa um único frasco no centro da cena e antecipa os ingredientes nas três cartas do convite. Assim, a foto do conjunto fica reservada para os kits.
+
+A leitura de [Motion in UX Design, do estúdio Tubik](https://tubikstudio.com/blog/web-animation/), orientou a escolha de um gesto por interação. Com o Firecrawl, conferimos a vitrine da Senciér, a listagem da PHLUR e a [ficha de Orphéon da Diptyque](https://us.diptyqueparis.com/en-us/products/eau-de-parfum-orpheon-orphp75c). Na ficha, a composição separa a imagem grande, as informações de compra e as fotos de contexto. Na Senciér, a comparação dos preços permanece na grade, o movimento se concentra na meia-lua e a ficha reserva o giro para quem decide examinar o produto.
+
+- Na abertura, um único recuo de câmera revela o cetim. Ao rolar, as cartas de íris, lavanda e pistache se abrem em leque. O navegador controla o progresso do leque. Sem suporte à linha do tempo da rolagem, as cartas já ficam abertas.
+- O caminho `#composicoes` abre diretamente a meia-lua. A página inicial mantém a experiência fechada. As miniaturas reutilizam as artes dos frascos e os ingredientes vêm das composições do catálogo.
+- A troca de cor leva 380 ms. Os rótulos se alternam em 415 ms, com o borrifador alinhado. A névoa usa quatro quadros combinados em 880 ms. O gesto de arrastar move os frascos sobre um arco. A seleção direta pula os intermediários. As setas do 360° interpolam o ângulo em 270 ms e o controle manual pode interromper o giro.
+- O fundo de estúdio, o arco de líquido, os seis detalhes de ingredientes e os quatro quadros de névoa são artes digitais geradas para esta revisão. As ilustrações ajudam a reconhecer as fragrâncias. A lista de notas vem de `src/catalog.js`.
+- As quatro imagens novas são solicitadas quando a seção é aberta. Com movimento reduzido, a folha de quadros da névoa fica fora do carregamento e o giro responde imediatamente. Os preços e controles da ficha ficam disponíveis independentemente da animação.
+
 ## Verificação
 
 `npm test` valida o build no Chromium. Inclui a comparação entre uma e duas colunas, compra pelos cards e pela ficha, fallback do 360°, carrinho, descontos, navegação por teclado, toque emulado, redução de movimento e auditoria automática de acessibilidade. Testes em aparelhos físicos e sessões com clientes ainda são recomendados.

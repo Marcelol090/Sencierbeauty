@@ -99,7 +99,7 @@
             <div>
               <p class="eyebrow">Meia-lua Senciér</p>
               <h3 id="moon-title">Da saída <br /><em>ao fundo.</em></h3>
-              <p>Gire os frascos e conheça as notas que aparecem na pele com o passar das horas.</p>
+              <p>Gire a meia-lua e descubra como cada fragrância evolui na pele.</p>
               <button
                 id="toggle-wheel"
                 class="text-link"
@@ -109,18 +109,33 @@
                 <span>Explorar a meia-lua</span><i data-icon="ChevronDown"></i>
               </button>
             </div>
-            <img
-              src="/images/colecao-mobile.webp"
-              width="971"
-              height="1619"
-              alt="Libéra, Belle Âme e Noir Velvet"
-              loading="lazy"
-            />
+            <span class="herbarium" aria-hidden="true">
+              <span class="sample">
+                <img src="/images/notas-libera.webp" loading="lazy" alt="" width="512" height="512" />
+                <em>Lavanda</em>
+              </span>
+              <span class="sample">
+                <img src="/images/notas-belle-ame.webp" loading="lazy" alt="" width="512" height="512" />
+                <em>Íris</em>
+              </span>
+              <span class="sample">
+                <img
+                  src="/images/notas-doux-pistacchio.webp"
+                  loading="lazy"
+                  alt=""
+                  width="512"
+                  height="512"
+                />
+                <em>Pistache</em>
+              </span>
+            </span>
           </aside>
         </div>
       </section>
       <section id="composicoes" aria-label="Meia-lua de fragrâncias" tabindex="-1" hidden>
         <div class="story">
+          <div class="backdrop" aria-hidden="true"></div>
+          <div class="backdrop previous" aria-hidden="true"></div>
           <div class="story-frame wrap">
             <div class="story-top">
               <h2 class="eyebrow">Meia-lua Senciér</h2>
@@ -139,8 +154,13 @@
               </div>
               <div class="orbit" aria-label="Frascos" role="group" aria-roledescription="carrossel">
                 <div class="wheel">
-                  <div class="crescent" aria-hidden="true"></div>
-                  <div class="flacons"></div>
+                  <div class="composition" aria-hidden="true">
+                    <div class="crescent"></div>
+                    <div class="flacons"></div>
+                    <div class="ingredients"></div>
+                    <div class="accent"></div>
+                    <div class="atomizer"><div class="mist"></div></div>
+                  </div>
                 </div>
                 <div class="controls">
                   <button class="icon round" data-step="-1" aria-label="Fragrância anterior">

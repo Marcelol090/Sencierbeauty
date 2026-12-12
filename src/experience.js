@@ -1,5 +1,6 @@
 import { SCENTS, VOLUMES, money } from './catalog.js'
-import { reduced, transitionIn } from './motion.js'
+import { play, reduced, transitionIn } from './motion.js'
+import { makeSpray } from './spray.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const all = (selector, root = document) => [...root.querySelectorAll(selector)]
@@ -58,71 +59,153 @@ function swipe(root, done, move = () => {}) {
   root.addEventListener('pointercancel', finish)
 }
 
-function makeWheel(select) {
+function makeWheel(select, options) {
   const wheel = $('.wheel')
-  $('.flacons').innerHTML = SCENTS.map(
-    (p, i) =>
-      `<button type="button" tabindex="-1" aria-label="Selecionar ${p.name}" class="flacon" data-index="${i}"><img alt="" draggable="false" src="${picture('frasco-' + p.id)}"></button>`,
-  ).join('')
-  const bottles = all('.flacon')
-  let position = 0,
-    target = 0,
-    frame,
-    drag = 0,
-    last
-  // A órbita é contínua. A distância angular determina posição, escala e profundidade.
+  const spray = makeSpray($('.mist'))
+  const crescent = $('.crescent')
+  const composition = $('.composition')
+  const accent = $('.accent')
+  // O mesmo arquivo do centro também identifica a opção correspondente no seletor.
+  const bottles = SCENTS.map(({ id }, i) => {
+    const bottle = new Image()
+    bottle.src = picture('frasco-' + id)
+    bottle.draggable = false
+    bottle.alt = ''
+    options[i].prepend(bottle.cloneNode())
+    const holder = document.createElement('span')
+    holder.className = 'flacon'
+    holder.append(bottle)
+    $('.flacons').append(holder)
+    const notes = new Image()
+    notes.src = picture('notas-' + id)
+    notes.alt = ''
+    $('.ingredients').append(notes)
+    return holder
+  })
+  const notes = all('.ingredients img')
+  const background = $('.backdrop')
+  const previous = $('.backdrop.previous')
+  let active, outgoing, tone
+  let drag = 0
+  // Ao arrastar, o dedo comanda a órbita em tempo real.
   function paint(value) {
     bottles.forEach((bottle, i) => {
       const delta = wrap(i - value + count / 2) - count / 2
       const distance = Math.abs(delta)
-      const opacity = clamp((1.72 - distance) / 0.64)
+      const opacity = clamp(1 - distance / 0.88)
       bottle.style.opacity = opacity
       bottle.style.visibility = opacity ? 'visible' : 'hidden'
       if (!opacity) return
-      const angle = delta * 0.53
-      const x = 226 * Math.sin(angle)
-      const y = 31 * (1 - Math.cos(angle))
-      const size = 1 - Math.min(1.6, distance) ** 1.5 * 0.18
-      bottle.style.transform = `translate3d(${x}%,${y}%,0) rotate(${delta * 13}deg) scale(${size})`
+      const angle = delta * 0.88
+      const x = 232 * Math.sin(angle)
+      const y = -52 * (1 - Math.cos(angle))
+      const size = 1 - distance * 0.27
+      bottle.style.transform = `translate3d(${x}%,${y}%,0) rotate(${delta * 17}deg) scale(${size})`
       bottle.style.zIndex = 10 - Math.round(distance * 5)
     })
   }
-  function tick(time) {
-    const dt = Math.min(50, time - (last || time - 16))
-    last = time
-    const difference = target + drag - position
-    position += difference * (1 - Math.exp(-dt / (drag ? 42 : 102)))
-    if (Math.abs(difference) < 0.001 || reduced.matches) {
-      position = target + drag
-      frame = last = undefined
-    } else frame = requestAnimationFrame(tick)
-    paint(position)
-  }
-  function settle() {
-    if (reduced.matches) {
-      position = target
-      paint(position)
-    } else if (!frame) frame = requestAnimationFrame(tick)
+  function release(i) {
+    const bottle = bottles[i]
+    const transform = bottle.style.transform
+    const opacity = bottle.style.opacity
+    paint(i)
+    if (drag) {
+      drag = 0
+      play(
+        bottle,
+        [
+          { transform, opacity },
+          { transform: 'none', opacity: 1 },
+        ],
+        310,
+      )
+    }
   }
 
-  wheel.addEventListener('click', (event) => {
-    const bottle = event.target.closest('.flacon')
-    if (bottle) select(Number(bottle.dataset.index))
+  // A camada de líquido e as notas respondem em sentidos opostos.
+  // A imagem e a área de toque do frasco permanecem alinhadas.
+  const stage = $('.story')
+  function depth(x = 0, y = 0) {
+    composition.style.setProperty('--depth-x', x + 'px')
+    composition.style.setProperty('--depth-y', y + 'px')
+  }
+  stage.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || reduced.matches) return
+    depth(20 * (event.clientX / innerWidth - 0.5), 12 * (event.clientY / innerHeight - 0.5))
+  })
+  stage.addEventListener('pointerleave', () => depth())
+  reduced.addEventListener('change', () => {
+    depth()
+    if (drag) release(active)
   })
   const stepSize = () => Math.max(76, bottles[0].offsetWidth * 1.25)
   swipe(
     wheel,
-    (dx) => select(wrap(target - Math.sign(dx) * clamp(Math.round(Math.abs(dx) / stepSize()), 1, 3))),
+    (dx) => select(wrap(active - Math.sign(dx) * clamp(Math.round(Math.abs(dx) / stepSize()), 1, 3))),
     (dx) => {
-      drag = reduced.matches ? 0 : clamp(-dx / stepSize(), -3, 3)
-      settle()
+      if (reduced.matches) return
+      if (!dx) return release(active)
+      outgoing?.cancel()
+      drag = clamp(-dx / stepSize(), -3, 3)
+      paint(active + drag)
     },
   )
-  paint(position)
   return (i) => {
-    drag = 0
-    target += wrap(i - target + count / 2) - count / 2
-    settle()
+    if (active === i) return release(i)
+    const delta = active === undefined ? 0 : wrap(i - active + count / 2) - count / 2
+    const dragged = drag !== 0
+    outgoing?.cancel()
+    release(i)
+    if (active !== undefined) {
+      // O eixo do borrifador permanece imóvel em trocas por scroll,
+      // botões e teclado. A névoa cobre a passagem de um rótulo ao outro.
+      notes[active].classList.remove('current')
+      previous.dataset.scent = SCENTS[active].id
+      // Conserve o contraste até o ponto médio da passagem entre luz e sombra.
+      tone?.cancel()
+      if (!reduced.matches && (active === 0 || i === 0)) {
+        const style = getComputedStyle(stage)
+        const keys = ['--ink', '--rose', '--action', '--muted', '--rule', '--contrast']
+        const palette = Object.fromEntries(keys.map((key) => [key, style.getPropertyValue(key)]))
+        tone = play(stage, [palette, palette], 190)
+      }
+      play(previous, [{ opacity: 1 }, { opacity: 0 }], 380, 'ease-in-out')
+      if (!dragged) {
+        outgoing = play(
+          bottles[active],
+          [
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 1, offset: 0 },
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 1, offset: 0.33 },
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 0 },
+          ],
+          415,
+          'ease-in-out',
+        )
+      }
+      spray()
+    }
+    active = i
+    background.dataset.scent = SCENTS[i].id
+    notes[i].classList.add('current')
+    play(
+      accent,
+      [
+        { opacity: 0, transform: 'translate(54%,76%) rotate(-40deg)', offset: 0 },
+        { opacity: 0, transform: 'translate(37%,42%) rotate(-23deg)', offset: 0.15 },
+        { opacity: 1, transform: 'translate(-3%,-7%) rotate(5deg)', offset: 0.65 },
+        { opacity: 1, transform: 'none' },
+      ],
+      790,
+      'ease-out',
+    )
+    play(
+      crescent,
+      [
+        { opacity: 0.24, transform: 'rotate(' + -8 * Math.sign(delta) + 'deg) scale(.87)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      790,
+    )
   }
 }
 
@@ -158,8 +241,8 @@ export function startExperience(icon) {
     $('.scent-description').textContent = p.desc
     all('.pyramid dd').forEach((node, j) => (node.textContent = Object.values(p.notes)[j]))
     if (direction) {
-      transitionIn($('.story-copy'), { x: 9 * direction })
-      transitionIn($('.pyramid'), { y: 8 * direction, duration: 240 })
+      transitionIn($('.story-copy'), { x: 12 * direction, duration: 360, opacity: 0.9 })
+      transitionIn($('.pyramid'), { y: 8 * direction, duration: 410, opacity: 0.9 })
     }
     options.forEach((node, j) => node.setAttribute('aria-pressed', j === i))
     action.innerHTML = p.preview
@@ -194,7 +277,7 @@ export function startExperience(icon) {
     $('span', toggle).textContent = open ? 'Fechar a meia-lua' : 'Explorar a meia-lua'
     region.hidden = !open
     if (open) {
-      rotate ??= makeWheel(select)
+      rotate ??= makeWheel(select, options)
       show(0)
       measure()
       region.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -202,10 +285,17 @@ export function startExperience(icon) {
       window.addEventListener('scroll', schedule, { passive: true })
     } else {
       window.removeEventListener('scroll', schedule)
+      if (location.hash === '#composicoes') history.replaceState(null, '', '#meia-lua')
       toggle.scrollIntoView({ block: 'center', behavior: 'instant' })
       toggle.focus({ preventScroll: true })
     }
   }
+  // Link direto para quem escolheu abrir a experiência.
+  function openLink() {
+    if (location.hash === '#composicoes' && region.hidden) expand(true)
+  }
+  window.addEventListener('hashchange', openLink)
+  openLink()
   toggle.onclick = () => expand(region.hidden)
   close.onclick = () => expand(false)
   region.addEventListener('keydown', (e) => {

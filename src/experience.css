@@ -236,13 +236,16 @@
   grid-template-columns: 1fr 1fr;
   border-radius: var(--radius);
   overflow: hidden;
-  background: var(--soft);
+  background:
+    linear-gradient(to right, var(--soft) 30%, transparent 73%),
+    url('/images/jardim.webp') center / cover var(--soft);
   align-items: center;
   position: relative;
 }
 .invitation > div {
   padding: clamp(24px, 3.25vw, 56px);
   position: relative;
+  z-index: 1;
 }
 .invitation h3 {
   font-size: clamp(34px, 3.25vw, 56px);
@@ -258,12 +261,61 @@
   line-height: 1.55;
   max-width: 342px;
 }
-.invitation img {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 50%;
+/* Tiragens botânicas em leque, com o eixo nos pés das três cartas. */
+.herbarium {
+  display: grid;
+  place-items: center;
   height: 100%;
-  object-position: 50% 92%;
+  container-type: size;
+  margin-right: 8%;
+  pointer-events: none;
+}
+.sample {
+  grid-area: 1 / 1;
+  width: min(46cqw, 39cqh);
+  aspect-ratio: 2/3;
+  display: grid;
+  place-items: center;
+  padding: min(7cqw, 6cqh) min(3cqw, 2.5cqh) min(4.5cqw, 4cqh);
+  border: 1px solid #fffdf5;
+  background: linear-gradient(127deg, #fffefa, #fff5e7);
+  box-shadow:
+    -1px 2px 4px #47231917,
+    0 16px 28px -8px #65262a48;
+  color: #45212e;
+  position: relative;
+  transform-origin: 50% 90%;
+  transform: translate(var(--spread), var(--drop)) rotate(var(--angle));
+}
+.sample:after {
+  content: '';
+  position: absolute;
+  inset: 4% 6%;
+  border: 1px solid #af8c6d66;
+}
+.sample img {
+  height: auto;
+  width: 92%;
+  filter: drop-shadow(1px 4px 3px #6428111c);
+}
+.sample em {
+  font: italic 450 min(6.2cqw, 5cqh)/1.3 var(--display);
+}
+.sample:first-child {
+  --angle: -18deg;
+  --spread: -22%;
+  --drop: 4%;
+}
+.sample:nth-child(2) {
+  --angle: 5deg;
+  --spread: 0%;
+  --drop: 9%;
+  z-index: 1;
+}
+.sample:last-child {
+  --angle: 21deg;
+  --spread: 19%;
+  --drop: -3%;
 }
 #toggle-wheel {
   margin-top: 18px;
@@ -279,7 +331,9 @@
     grid-template-rows: auto 1fr;
     align-items: start;
     text-align: center;
-    background: #f4d2cd;
+    background:
+      linear-gradient(to bottom, #fae8e3 17%, transparent 76%),
+      url('/images/jardim.webp') 44% center / cover #f4d2cd;
     color: #381b25;
     --rose: #713044;
     --action: #43212e;
@@ -288,11 +342,8 @@
     z-index: 1;
     padding: clamp(20px, 2vw, 32px) 14px 0;
   }
-  .products[data-count='2'] .invitation img {
-    width: 100%;
-    object-position: 50% bottom;
-    height: 100%;
-    mask-image: linear-gradient(to bottom, transparent 12%, #000 46%);
+  .products[data-count='2'] .herbarium {
+    margin: 0;
   }
   .products[data-count='2'] .invitation .eyebrow {
     justify-content: center;
@@ -525,8 +576,18 @@
   .invitation p:not(.eyebrow) {
     display: none;
   }
-  .invitation img {
-    width: 45.87%;
+  .herbarium {
+    margin-right: 7%;
+  }
+  .sample {
+    width: min(50cqw, 40cqh);
+    padding: 4cqw 2cqw;
+  }
+  .sample em {
+    font-size: 13px;
+  }
+  .sample img {
+    width: 80%;
   }
   #toggle-wheel {
     margin: 0;
@@ -562,8 +623,8 @@
   .invitation {
     grid-template-columns: 1.4fr 1fr;
   }
-  .invitation img {
-    width: 41.66%;
+  .sample em {
+    font-size: 11px;
   }
   .product-meta h3 {
     font-size: 26px;
@@ -571,30 +632,34 @@
 }
 
 [data-scent='noir-velvet'] {
-  --fog: #f8dfdd;
-  --petal: #88304b;
+  --tint: #ae284a;
+  --detail: 0 0;
 }
 [data-scent='belle-ame'] {
-  --fog: #ffe8df;
-  --petal: #ef8791;
+  --tint: #ffc7bd;
+  --detail: 50% 0;
 }
 [data-scent='libera'] {
-  --fog: #f4eaf6;
-  --petal: #9675b7;
+  --tint: #bfb1dc;
+  --detail: 100% 0;
 }
 [data-scent='doux-pistacchio'] {
-  --fog: #f0f2dd;
-  --petal: #819966;
+  --tint: #bbc995;
+  --detail: 0 100%;
 }
 [data-scent='ambre-caramel'] {
-  --fog: #ffead5;
-  --petal: #c87a39;
+  --tint: #dfa069;
+  --detail: 50% 100%;
 }
 [data-scent='sol-dore'] {
-  --fog: #fdf0d0;
-  --petal: #efb338;
+  --tint: #ffdc77;
+  --detail: 100% 100%;
 }
+
 .wheel {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   position: relative;
   min-height: 0;
   user-select: none;
@@ -602,47 +667,38 @@
   touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
-.wheel:active,
-.wheel:active * {
+.wheel:active {
   cursor: grabbing;
+}
+.composition {
+  --depth-x: 0px;
+  --depth-y: 0px;
+  position: relative;
+  height: min(98%, 34vw, 510px);
+  aspect-ratio: 1;
+  pointer-events: none;
 }
 .flacons {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  z-index: 1;
 }
 .flacon {
   position: absolute;
-  bottom: 4.5%;
-  left: 50%;
-  height: min(88%, 27vw);
+  inset: 0 auto 0 50%;
   aspect-ratio: 246/832;
   translate: -50% 0;
-  transform-origin: 50% 98%;
-  pointer-events: auto;
-  touch-action: pan-y pinch-zoom;
-  will-change: transform;
+  transform-origin: 50% 96%;
 }
 .flacon:before,
-.flacon:after {
+.ingredients:before {
   content: '';
   position: absolute;
-  width: 158%;
+  inset: auto -20% -1% -20%;
   height: 7%;
-  bottom: -2%;
-  left: -28%;
-  background: radial-gradient(ellipse, #62261265, transparent 71%);
-  transform: rotate(-2deg);
-}
-.flacon:after {
-  left: 16%;
-  bottom: -1%;
-  transform: skew(-52deg);
-  opacity: 0.45;
-  z-index: -1;
+  background: radial-gradient(ellipse, #54231980, transparent 69%);
 }
 .flacon img {
-  pointer-events: none;
   width: 100%;
   height: 100%;
   position: relative;
@@ -650,8 +706,99 @@
 }
 .crescent {
   position: absolute;
-  aspect-ratio: 2.28/1;
-  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  width: 122%;
+  aspect-ratio: 1.5;
+  top: 8%;
+  left: -11%;
+  background: url('/images/meia-lua.webp') center / contain no-repeat;
+  translate: var(--depth-x) var(--depth-y);
+  transition: translate 0.72s ease-out;
+}
+.ingredients {
+  position: absolute;
+  bottom: -4%;
+  width: 44%;
+  aspect-ratio: 1;
+  right: -2%;
+  z-index: 2;
+  translate: calc(-1 * var(--depth-x)) calc(-0.6 * var(--depth-y));
+  transition: translate 0.52s ease-out;
+}
+.ingredients:before {
+  height: 13%;
+  bottom: 3%;
+  right: -8%;
+  left: -8%;
+}
+.ingredients img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  transform: translate(7%, 5%) rotate(4deg);
+  filter: drop-shadow(5px 9px 6px #5c242425);
+  transition:
+    opacity 155ms ease,
+    transform 0.32s ease;
+}
+.ingredients .current {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 360ms 100ms ease,
+    transform 810ms var(--motion);
+}
+.atomizer {
+  display: none;
+}
+.accent {
+  position: absolute;
+  width: 21%;
+  aspect-ratio: 1;
+  left: 7%;
+  top: 22%;
+  background: url('/images/acentos.webp') var(--detail) / 300% 200% no-repeat;
+  filter: drop-shadow(3px 6px 5px #43212e24);
+  translate: calc(1.6 * var(--depth-x)) calc(1.6 * var(--depth-y));
+  transition: translate 0.58s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Limite a névoa ao cenário do frasco para preservar o contraste das notas. */
+  .atomizer {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    inset: -11% auto -8% 50%;
+    width: min(158%, 100vw);
+    translate: -50% 0;
+    overflow: clip;
+    mask-image: linear-gradient(transparent, black 14% 79%, transparent);
+  }
+  .mist {
+    position: absolute;
+    height: 153%;
+    aspect-ratio: 1;
+    top: 13%;
+    left: 50%;
+    translate: -50% -50%;
+    filter: brightness(1.16);
+  }
+  .mist span {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: url('/images/nevoa.webp') 0 0 / 200% 200% no-repeat;
+    mask-image: radial-gradient(closest-side, black 50%, transparent);
+  }
+  .mist span:nth-child(2) {
+    background-position: 100% 0;
+  }
+  .mist span:nth-child(3) {
+    background-position: 0 100%;
+  }
+  .mist span:nth-child(4) {
+    background-position: 100% 100%;
+  }
 }
 /* A meia-lua é opcional. A rolagem normal permanece livre. */
 #composicoes {
@@ -665,12 +812,57 @@
   overflow: clip;
   position: sticky;
   top: var(--header);
-  background: color-mix(in srgb, var(--cream) 55%, var(--fog));
-  transition: background-color 0.45s ease-out;
+  isolation: isolate;
+  --ink: #321724;
+  --rose: #652138;
+  --muted: #45272f;
+  --rule: #642a3e40;
   color: var(--ink);
 }
-[data-theme='dark'] .story {
-  background: var(--soft);
+.backdrop,
+.backdrop:before,
+.backdrop:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.backdrop {
+  isolation: isolate;
+  background: var(--tint);
+}
+.previous {
+  opacity: 0;
+}
+.backdrop:before {
+  background: url('/images/luz.webp') center center / 100% 100%;
+  mix-blend-mode: luminosity;
+  opacity: 0.73;
+}
+.backdrop:after {
+  background:
+    linear-gradient(0deg, #fffbf7b8, transparent 22%, transparent 76%, #fffbf75c),
+    linear-gradient(90deg, #fff7ed70 10%, transparent 44% 56%, #fff7ed70 90%);
+}
+:is([data-theme='dark'] .story, .story[data-scent='noir-velvet']) {
+  --ink: #fff7f3;
+  --action: #ffede4;
+  --contrast: #331823;
+  --muted: #fff2ee;
+  --rose: #ffd2db;
+  --rule: #ffefe654;
+}
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) {
+  background-color: color-mix(in srgb, var(--tint) 53%, #190f17);
+}
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):before {
+  opacity: 0.31;
+}
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):after {
+  background:
+    linear-gradient(90deg, #1a0a19ce 12%, transparent 50%, #1a0a19ce 88%),
+    linear-gradient(0deg, #190b19c7, transparent 35%, transparent 75%, #190b19bf);
 }
 .story-frame {
   display: grid;
@@ -728,11 +920,17 @@
 .story-content {
   align-items: center;
 }
+.story-copy,
+.story-action,
+.pyramid {
+  position: relative;
+  z-index: 1;
+}
 .story-primary {
   grid-column: 1/4;
 }
 .scent-name {
-  font-size: clamp(46px, 4.3vw, 72px);
+  font-size: clamp(42px, 4.1vw, 62px);
   letter-spacing: -0.04em;
   line-height: 1.05;
   margin: 16px 0 20px;
@@ -745,6 +943,7 @@
   text-transform: uppercase;
 }
 .inspiration {
+  text-wrap: balance;
   font-size: 15px;
 }
 .inspiration strong:before {
@@ -760,6 +959,7 @@
 .story-action .btn {
   gap: 16px;
   padding-inline: 18px;
+  transition-property: transform;
 }
 .orbit {
   grid-column: 4/10;
@@ -770,14 +970,6 @@
   gap: 20px;
   height: 100%;
   max-height: 45vw;
-}
-.crescent {
-  width: 92%;
-  left: 50%;
-  bottom: 0;
-  border: 1px solid color-mix(in srgb, var(--rose) 42%, transparent);
-  border-top: 0;
-  transform: translateX(-50%);
 }
 .controls {
   justify-content: center;
@@ -825,27 +1017,43 @@
   font-size: 15px;
   gap: 10px;
 }
-.scent-list button:before {
-  content: '';
-  background: var(--petal);
-  width: 12px;
-  height: 12px;
-  border-radius: 100%;
+.scent-list img {
+  height: 38px;
+  width: 14px;
+  object-fit: contain;
+  transition: transform 0.36s var(--motion);
 }
 .scent-list button[aria-pressed='true'] {
   color: var(--action);
-  font-weight: 600;
+  text-shadow: 0.3px 0 currentColor;
 }
-.scent-list button[aria-pressed='true']:before {
-  outline: 1px solid var(--action);
-  outline-offset: 3px;
+.scent-list button[aria-pressed='true'] img {
+  transform: translateY(-3px) scale(1.18);
+}
+.scent-list button:after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.32s var(--motion);
+}
+.scent-list button[aria-pressed='true']:after {
+  transform: scaleX(1);
+}
+@media (hover: hover) {
+  .scent-list button:hover:after {
+    transform: scaleX(1);
+  }
 }
 @media (max-width: 940px) {
   .story-content {
     gap: 16px;
   }
   .scent-name {
-    font-size: 37px;
+    font-size: clamp(31px, 4.4vw, 37px);
   }
   .story-primary {
     grid-column: 1/3;
@@ -923,11 +1131,20 @@
     max-height: 440px;
     gap: 10px;
   }
-  .flacon {
-    height: min(90%, 64vw);
+  .composition {
+    height: min(96%, 75vw);
   }
-  .crescent {
-    max-width: 435px;
+  .backdrop:before {
+    background-size: auto 65%;
+    background-position: 40% 10%;
+    background-repeat: no-repeat;
+    mask-image: linear-gradient(transparent, black 20% 55%, transparent 68%);
+  }
+  .backdrop:after {
+    background: linear-gradient(0deg, #fffbf7ee 5%, #fffaf2b0 29%, transparent 52% 68%, #fffbf7ca 100%);
+  }
+  :is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):after {
+    background: linear-gradient(0deg, #170613cc 24%, transparent 52% 68%, #170613dd);
   }
   .pyramid {
     grid-row: 3;
@@ -941,7 +1158,7 @@
     gap: 8px;
     align-items: center;
     padding: 6px 0;
-    min-height: 50px;
+    min-height: 54px;
   }
   .pyramid dt {
     font:
@@ -965,12 +1182,21 @@
     padding: 10px 20px;
   }
   .scent-list {
-    padding: 0;
+    padding: 4px 0 0;
     justify-content: center;
     border: none;
   }
   .scent-list button {
     min-width: 44px;
+  }
+  .scent-list img {
+    height: 32px;
+    width: 12px;
+  }
+  .scent-list button:after {
+    width: 56%;
+    bottom: -1px;
+    height: 2px;
   }
   .scent-list span {
     display: none;
@@ -985,7 +1211,7 @@
   }
   .pyramid div {
     padding: 3px 0;
-    min-height: 38px;
+    min-height: 46px;
   }
   .pyramid dd {
     font-size: 15px;
@@ -1044,6 +1270,15 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero-photo {
+    transform-origin: 74% 48%;
+    animation: settle-in 1600ms cubic-bezier(0.19, 0.69, 0.21, 1);
+  }
+  @keyframes settle-in {
+    from {
+      scale: 1.055;
+    }
+  }
   .peek {
     transform: translateY(6px);
     transition:
@@ -1091,6 +1326,22 @@
   /* As imagens têm sua própria linha do tempo. Sem suporte, a capa
      e a foto do ritual ficam estáticas, com o mesmo enquadramento inicial. */
   @supports (animation-timeline: view()) {
+    .invitation {
+      view-timeline-name: --invitation;
+    }
+    .sample {
+      animation: unfold linear both;
+      animation-timeline: --invitation;
+      animation-range: entry 4% entry 92%;
+    }
+    @keyframes unfold {
+      from {
+        transform: translateY(12%) rotate(-5deg);
+      }
+      to {
+        transform: translate(var(--spread), var(--drop)) rotate(var(--angle));
+      }
+    }
     @keyframes drape {
       to {
         transform: translateY(7%);
@@ -1125,7 +1376,7 @@
       animation-range: cover;
     }
     @media (min-width: 701px) {
-      .hero-photo {
+      .campaign {
         animation: drape linear both;
         animation-timeline: --cover;
         animation-range: exit 0% exit 100%;

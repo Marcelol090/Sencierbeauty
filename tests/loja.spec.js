@@ -511,3 +511,101 @@ test('a abertura deixa o botão acima da barra inferior em janelas baixas', asyn
     expect(cta.y + cta.height).toBeLessThan(limit)
   }
 })
+
+test('a névoa acompanha o borrifador e a última escolha prevalece nas trocas rápidas', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('#toggle-wheel').click()
+  const stage = page.locator('.story')
+  await page.locator('.flacon img').evaluateAll((list) => Promise.all(list.map((img) => img.decode())))
+  const result = await stage.evaluate((stage) => {
+    const change = (i) => stage.querySelectorAll('.scent-list button')[i].click()
+    const rect = (s) => stage.querySelector(s).getBoundingClientRect()
+    const source = rect('.flacon')
+    const axis = source.x + source.width / 2
+    const top = rect('.controls').top
+    change(1)
+    const mist = stage.querySelector('.mist')
+    const frames = mist.getAnimations({ subtree: true })
+    for (const animation of frames) {
+      animation.pause()
+      animation.currentTime = 175
+    }
+    const vapor = rect('.mist')
+    const centered = Math.abs(vapor.x + vapor.width / 2 - axis)
+    const visible = [...mist.children].some((el) => Number(getComputedStyle(el).opacity) > 0.1)
+    for (const i of [2, 4, 0, 5, 3]) change(i)
+    return { visible, centered, top, canceled: frames.every((a) => a.playState === 'idle') }
+  })
+  expect(result.visible && result.canceled).toBe(true)
+  expect(result.centered).toBeLessThan(1)
+  await expect(stage).toHaveAttribute('data-scent', 'doux-pistacchio')
+  await expect(stage.locator('.ingredients .current')).toHaveAttribute(
+    'src',
+    /notas-doux-pistacchio.webp/,
+  )
+  await expect(stage.locator('.story-action a')).toHaveAttribute('data-product', 'doux-pistacchio')
+  await expect.poll(() => stage.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  expect(Math.abs((await stage.locator('.controls').boundingBox()).y - result.top)).toBeLessThan(1)
+  await expect(stage.locator('.flacon:visible')).toHaveCount(1)
+  await expect(stage.locator('.flacon:visible img')).toHaveAttribute(
+    'src',
+    /frasco-doux-pistacchio.webp/,
+  )
+})
+
+test('o link de composições abre as seis cenas sem baixar a névoa com movimento reduzido', async ({
+  page,
+}) => {
+  const assets = () =>
+    page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
+  const before = await assets()
+  for (const file of ['luz.webp', 'acentos.webp', 'meia-lua.webp', 'nevoa.webp'])
+    expect(before).not.toContain(file)
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  await expect(stage).toBeInViewport({ ratio: 0.99 })
+  await stage.locator('img').evaluateAll((list) => Promise.all(list.map((i) => i.decode())))
+  for (const [i, [id]] of chapters.entries()) {
+    await stage.locator('.scent-list button').nth(i).click()
+    await expect(stage.locator('.ingredients .current')).toHaveAttribute(
+      'src',
+      './images/notas-' + id + '.webp',
+    )
+    await expect(stage.locator('.flacon:visible img')).toHaveAttribute(
+      'src',
+      './images/frasco-' + id + '.webp',
+    )
+    await expect(stage.locator('.backdrop').first()).toHaveAttribute('data-scent', id)
+    expect(await stage.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  }
+  expect(await assets()).not.toContain('nevoa.webp')
+  await stage.locator('.close-wheel').click()
+  await expect(page).toHaveURL(/#meia-lua$/)
+})
+
+test('o giro em 360° pode ser interrompido e retoma o ângulo indicado pelo controle', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('.photo [data-product=libera]').click()
+  await page.locator('.view-toggle').click()
+  const canvas = page.locator('dialog canvas')
+  await expect.poll(() => canvas.evaluate((el) => el.width)).toBeGreaterThan(300)
+  const front = await canvas.evaluate((el) => el.toDataURL())
+  const next = page.locator('[data-rotate="45"]')
+  await next.evaluate((el) => {
+    el.click()
+    el.click()
+  })
+  await expect(page.locator('dialog output')).toHaveText('90°')
+  await page.locator('dialog input[type=range]').press('Home')
+  await expect(page.locator('dialog output')).toHaveText('0°')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await next.click()
+  await expect(page.locator('dialog output')).toHaveText('45°')
+  expect(await canvas.evaluate((el) => el.toDataURL())).not.toEqual(front)
+  await page.locator('[data-rotate="-45"]').click()
+  expect(await canvas.evaluate((el) => el.toDataURL())).toEqual(front)
+})
