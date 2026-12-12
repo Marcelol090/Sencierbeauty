@@ -36,10 +36,13 @@ As associações abaixo orientam o conteúdo editorial. As notas da coleção or
 | Ambre Caramel (prévia) | [Cheirosa 71](https://soldejaneiro.com/products/cheirosa-71-body-fragrance-mist) |
 | Sol Doré (prévia) | [Cheirosa 62](https://soldejaneiro.com/products/cheirosa-62-hair-body-fragrance-mist) |
 
-## Prévia na Vercel
+## Deploy na Vercel
 
-Para atualizar uma prévia estática, execute os testes e publique o conteúdo de `dist/` na Vercel com o preset Other e sem comando de build no servidor. Alternativamente, ao importar o código-fonte em um novo projeto Vite, use `npm run build` e a pasta de saída `dist`. O deploy da prévia usa apenas os arquivos estáticos necessários ao site, sem as capturas ou os arquivos de desenvolvimento.
+O projeto `sencier-beauty` está ligado a este repositório. A Vercel usa o preset Vite, executa `npm run build` e serve a pasta `dist`. A configuração está em `vercel.json`.
 
+Para revisar uma alteração, execute `npm test`, envie uma branch de trabalho e confira o endereço de prévia gerado pela Vercel. Teste a vitrine, a ficha do produto e a sacola antes de publicar.
+
+Com a integração padrão, o merge na `main` inicia o deploy de produção. A primeira versão da `main` desativou essa automação. A remoção da exceção em `vercel.json` volta a permitir o deploy automático a partir do próprio merge.
 
 ## Funcionamento
 
