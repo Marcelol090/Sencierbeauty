@@ -8,7 +8,7 @@
     "build": "vite build --base=./",
     "preview": "vite preview",
     "test": "playwright test",
-    "format": "prettier --write index.html src/*.js src/style.css tests/*.js playwright.config.js"
+    "format": "prettier --write index.html src/*.js src/*.css tests/*.js playwright.config.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -5,6 +5,10 @@ import {
   ArrowRight,
   ArrowLeft,
   ArrowUp,
+  ArrowDown,
+  Sunrise,
+  Layers2,
+  Flower2,
   Search,
   ShoppingBag,
   Sparkles,
@@ -22,6 +26,7 @@ import {
   Copy,
   LayoutGrid,
 } from 'lucide'
+import { startExperience } from './experience.js'
 import wordmark from './wordmark.svg?raw'
 import {
   PRODUCTS,
@@ -43,6 +48,10 @@ const icons = {
   ArrowRight,
   ArrowLeft,
   ArrowUp,
+  ArrowDown,
+  Sunrise,
+  Layers2,
+  Flower2,
   Search,
   ShoppingBag,
   Sparkles,
@@ -100,65 +109,14 @@ const panel = $('#panel')
 const menu = $('#collection-menu')
 const trigger = $('#open-collection')
 const mobile = window.matchMedia('(max-width:700px)')
-const reduced = window.matchMedia('(prefers-reduced-motion:reduce)')
 let volume = 200,
   selected,
   angle = 0,
-  answers = [],
-  current = 0
-const hero = $('.hero')
+  answers = []
 $$('[data-icon]').forEach((el) => {
   el.outerHTML = icon(el.dataset.icon)
 })
-const first = $('.copy').innerHTML
-const slides = [
-  first,
-  `<p class="eyebrow">Floral gourmand</p>
-   <h1>Belle <em>Âme</em></h1>
-   <p class="intro">Íris e pera se encontram com a doçura da baunilha e do pralinê.</p>
-   <button class="btn" data-product="belle-ame">Descobrir Belle Âme ${icon('ArrowRight')}</button>`,
-  `<p class="eyebrow">Gourmand cremoso</p>
-   <h1>Doux <br><em>Pistacchio</em></h1>
-   <p class="intro">Pistache tostado, peônia branca e um toque de chantilly de baunilha.</p>
-   <button class="btn" data-product="doux-pistacchio">Conhecer a fragrância ${icon('ArrowRight')}</button>`,
-]
-function changeSlide(step) {
-  current = (current + step + slides.length) % slides.length
-  hero.dataset.slide = current
-  $$('.scene').forEach((scene, i) => {
-    scene.classList.toggle('showing', i === current)
-    scene.setAttribute('aria-hidden', i !== current)
-  })
-  $('.copy').innerHTML = slides[current]
-  if (!reduced.matches)
-    $('.copy').animate(
-      [
-        { opacity: 0, transform: 'translateY(8px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 320, easing: 'ease-out' },
-    )
-  $('#current').textContent = '0' + (current + 1)
-  $('.line').style.setProperty('--slide', current)
-}
-let startTouch
-hero.addEventListener(
-  'touchstart',
-  (e) => {
-    startTouch = e.touches[0]
-  },
-  { passive: true },
-)
-hero.addEventListener('touchend', (e) => {
-  if (!startTouch) return
-  const dx = e.changedTouches[0].clientX - startTouch.clientX
-  const dy = e.changedTouches[0].clientY - startTouch.clientY
-  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) changeSlide(dx < 0 ? 1 : -1)
-  startTouch = null
-})
-hero.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') changeSlide(e.key === 'ArrowRight' ? 1 : -1)
-})
+startExperience(icon)
 
 function favorite(p) {
   return `<button class="icon save" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="Favoritar ${p.name}">${icon('Heart')}</button>`
@@ -251,6 +209,8 @@ function navMenu() {
     'menu',
     `${heading('Menu')}<nav class="drawer-links">
     <a href="#colecao">Coleção ${icon('ArrowRight')}</a>
+    <a href="#composicoes">Composições ${icon('ArrowRight')}</a>
+    <a href="#dossie">Dossiê 360° ${icon('ArrowRight')}</a>
     <a href="#kits">Kits ${icon('ArrowRight')}</a>
     <a href="#essencia">A Senciér ${icon('ArrowRight')}</a>
     <button data-open="quiz">Quiz olfativo ${icon('Sparkles')}</button>
@@ -294,9 +254,9 @@ function search() {
   const update = () => {
     const query = normalize($('#query').value)
     const list = PRODUCTS.filter((p) =>
-      normalize([p.name, p.family, p.desc, ...Object.values(p.notes), 'body splash'].join(' ')).includes(
-        query,
-      ),
+      normalize(
+        [p.name, p.inspiration, p.family, p.desc, ...Object.values(p.notes), 'body splash'].join(' '),
+      ).includes(query),
     )
     $('.results', panel).innerHTML =
       list.map(result).join('') ||
@@ -306,7 +266,7 @@ function search() {
   update()
 }
 
-function productPanel(id, view360 = false) {
+function productPanel(id) {
   selected = product(id)
   const p = selected
   volume = 200
@@ -365,7 +325,6 @@ function productPanel(id, view360 = false) {
   canvas.onpointermove = (e) => {
     if (canvas.hasPointerCapture(e.pointerId)) rotate(Math.round(initial + (start - e.clientX) * 1.5))
   }
-  if (view360) toggle.click()
 }
 function rotate(deg) {
   if (!$('.model:not([hidden])', panel)) return
@@ -492,12 +451,25 @@ document.addEventListener('click', (event) => {
     trigger.focus({ preventScroll: true })
   }
   if (target.matches('[href="#colecao"]')) filter('all')
-  if (target.matches('a') || 'close' in data) return panel.close()
+  if (target.matches('a') || 'close' in data) {
+    panel.close()
+    // Saltos longos não devem disparar uma sequência acelerada de fragrâncias.
+    if (!event.defaultPrevented && target.hash && !event.ctrlKey && !event.metaKey) {
+      const section = document.getElementById(target.hash.slice(1))
+      if (section && Math.abs(section.getBoundingClientRect().top) > window.innerHeight * 1.4) {
+        event.preventDefault()
+        if (location.hash !== target.hash) history.pushState(null, '', target.hash)
+        section.scrollIntoView({ behavior: 'instant' })
+        section.tabIndex = -1
+        section.focus({ preventScroll: true })
+      }
+    }
+    return
+  }
   if (target.classList.contains('theme')) return theme(document.documentElement.dataset.theme !== 'dark')
   if (data.open) return views[data.open]()
-  if (data.step) return changeSlide(Number(data.step))
   if (data.filter) return filter(data.filter)
-  if (data.product) return productPanel(data.product, target.closest('#essencia') !== null)
+  if (data.product) return productPanel(data.product)
   if (data.save) {
     if (saved.has(data.save)) saved.delete(data.save)
     else saved.add(data.save)

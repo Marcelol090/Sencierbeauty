@@ -11,6 +11,7 @@ export const PRODUCTS = [
   {
     id: 'belle-ame',
     name: 'Belle Âme',
+    inspiration: 'La Vie Est Belle',
     family: 'Floral Gourmand',
     filter: 'floral',
     liquid: '#E5C2D2',
@@ -28,6 +29,7 @@ export const PRODUCTS = [
   {
     id: 'libera',
     name: 'Libéra',
+    inspiration: 'Libre',
     family: 'Floral Aromático',
     filter: 'floral',
     liquid: '#EAC09C',
@@ -45,6 +47,7 @@ export const PRODUCTS = [
   {
     id: 'noir-velvet',
     name: 'Noir Velvet',
+    inspiration: 'Good Girl',
     family: 'Oriental Noturno',
     filter: 'oriental',
     liquid: '#7B3A2D',
@@ -62,6 +65,7 @@ export const PRODUCTS = [
   {
     id: 'doux-pistacchio',
     name: 'Doux Pistacchio',
+    inspiration: 'Kayali Yum Pistachio Gelato | 33',
     family: 'Gourmand Cremoso',
     filter: 'gourmand',
     liquid: '#B4C4A8',
@@ -145,3 +149,47 @@ export function match(answers) {
   const [occasion, notes, impression] = answers
   return PRODUCTS[occasion === impression ? occasion : notes]
 }
+
+// As duas propostas participam da experiência editorial, sem preço ou SKU.
+const previews = [
+  {
+    id: 'ambre-caramel',
+    name: 'Ambre Caramel',
+    family: 'Gourmand Ambarado',
+    inspiration: 'Cheirosa 71',
+    preview: true,
+    liquid: '#F1B368',
+    liquidLight: '#FFF0D1',
+    liquidDeep: '#945327',
+    desc: 'Caramelo com um toque de sal, macadâmia tostada e o calor da baunilha.',
+    notes: {
+      top: 'Baunilha caramelizada e flor de sal',
+      mid: 'Macadâmia tostada e chocolate branco',
+      base: 'Fava tonka e flor de coco',
+    },
+  },
+  {
+    id: 'sol-dore',
+    name: 'Sol Doré',
+    family: 'Gourmand Solar',
+    inspiration: 'Cheirosa 62',
+    preview: true,
+    liquid: '#EDCE79',
+    liquidLight: '#FFF7D6',
+    liquidDeep: '#97541C',
+    desc: 'Pistache e amêndoa abrem caminho para o jasmim e um fundo de caramelo salgado.',
+    notes: {
+      top: 'Pistache e amêndoa',
+      mid: 'Jasmim e heliotrópio',
+      base: 'Caramelo salgado, baunilha e sândalo',
+    },
+  },
+]
+
+export const SCENTS = [
+  product('noir-velvet'),
+  product('belle-ame'),
+  product('libera'),
+  product('doux-pistacchio'),
+  ...previews,
+]
