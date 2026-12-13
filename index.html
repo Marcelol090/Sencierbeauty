@@ -12,6 +12,7 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/experience.css" />
+    <link rel="stylesheet" href="./src/discovery.css" />
     <script type="module" src="./src/main.js"></script>
   </head>
   <body id="inicio">
@@ -70,7 +71,6 @@
         </div>
         <div class="wrap grid hero-in">
           <div class="copy">
-            <p class="eyebrow">Coleção Senciér</p>
             <h1 id="hero-title">Belle <em>Âme</em></h1>
             <p class="intro">
               Body splash floral de pera e íris, com a doçura da baunilha e do pralinê.
@@ -88,18 +88,18 @@
             <button aria-pressed="false" data-filter="floral">Florais</button>
             <button aria-pressed="false" data-filter="oriental">Noturnas</button>
           </div>
-          <button class="text-link finder" data-open="quiz">
-            Me ajude a escolher <i data-icon="ArrowUpRight"></i>
-          </button>
+          <div class="choices">
+            <button class="text-link desktop" data-open="compare">Comparar notas</button>
+            <button class="text-link" data-open="quiz">Me ajude a escolher</button>
+          </div>
         </div>
         <p id="filtered" class="sr" role="status"></p>
         <div class="products">
           <div id="products"></div>
           <aside id="meia-lua" class="invitation" aria-labelledby="moon-title">
             <div>
-              <p class="eyebrow">Meia-lua Senciér</p>
               <h3 id="moon-title">Da saída <br /><em>ao fundo.</em></h3>
-              <p>Gire a meia-lua e descubra como cada fragrância evolui na pele.</p>
+              <p>Veja quais notas chegam primeiro e quais ficam na pele.</p>
               <button
                 id="toggle-wheel"
                 class="text-link"
@@ -111,21 +111,15 @@
             </div>
             <span class="herbarium" aria-hidden="true">
               <span class="sample">
-                <img src="/images/notas-libera.webp" loading="lazy" alt="" width="512" height="512" />
+                <span class="etching" data-plant="libera"></span>
                 <em>Lavanda</em>
               </span>
               <span class="sample">
-                <img src="/images/notas-belle-ame.webp" loading="lazy" alt="" width="512" height="512" />
+                <span class="etching" data-plant="belle-ame"></span>
                 <em>Íris</em>
               </span>
               <span class="sample">
-                <img
-                  src="/images/notas-doux-pistacchio.webp"
-                  loading="lazy"
-                  alt=""
-                  width="512"
-                  height="512"
-                />
+                <span class="etching" data-plant="doux-pistacchio"></span>
                 <em>Pistache</em>
               </span>
             </span>
@@ -200,7 +194,7 @@
         <section id="kits" aria-labelledby="sets-title">
           <div class="sets-intro">
             <div class="wrap section-top">
-              <h2 id="sets-title">Kits <em>Senciér</em></h2>
+              <h2 id="sets-title">Kits Senciér</h2>
               <p>Desconto automático na sacola</p>
             </div>
           </div>
@@ -209,11 +203,14 @@
         <section class="about" id="essencia" aria-labelledby="about-title">
           <div class="wrap grid">
             <div class="statement">
-              <p class="eyebrow">A Senciér</p>
-              <h2 id="about-title">Perfume <em>na pele.</em></h2>
+              <h2 id="about-title">A Senciér</h2>
               <p>
-                Com 7% de essência fina, nossos body splashes revelam as notas aos poucos. Use uma
-                fragrância por vez ou combine duas na pele.
+                Nossos body splashes têm 7% de essência fina. Você pode usar cada um sozinho ou combinar
+                dois na pele.
+              </p>
+              <p>
+                Experimente começar pela lavanda de Libéra. Uma borrifada de Belle Âme por cima traz a
+                doçura da baunilha e do pralinê.
               </p>
             </div>
             <div class="ritual">
@@ -231,7 +228,7 @@
       <section class="guide" aria-labelledby="guide-title">
         <div class="wrap grid">
           <div class="guide-intro">
-            <h2 id="guide-title">Dúvidas <em>frequentes</em></h2>
+            <h2 id="guide-title">Dúvidas frequentes</h2>
             <a class="text-link" href="#colecao">Voltar à coleção <i data-icon="ArrowUp"></i></a>
           </div>
           <div class="faq">
@@ -251,11 +248,10 @@
               </p>
             </details>
             <details>
-              <summary>Posso misturar fragrâncias?</summary>
+              <summary>Como escolher o tamanho do frasco?</summary>
               <p>
-                Sim. Para experimentar uma combinação, comece com a lavanda de Libéra e aplique uma leve
-                névoa de Belle Âme por cima. A baunilha e o pralinê dão um toque doce ao frescor da
-                lavanda.
+                O frasco de 15 mL é uma opção para experimentar. O de 30 mL cabe na bolsa e o de 200 mL é
+                o que aparece na vitrine. Toque na foto para ver o preço de cada tamanho.
               </p>
             </details>
             <details>
@@ -286,7 +282,19 @@
     <nav class="mobile dock" aria-label="Atalhos">
       <a href="#colecao"><i data-icon="LayoutGrid"></i>Coleção</a>
       <button data-open="search"><i data-icon="Search"></i>Buscar</button>
-      <button data-open="quiz"><i data-icon="Sparkles"></i>Quiz</button>
+      <button data-open="compare">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.55"
+          stroke-linejoin="round"
+        >
+          <path d="M4 3h5v18H4zM12 4l5-1 3.5 17-5 1zM4 15h5m5.3.4 5-1" />
+        </svg>
+        Comparar
+      </button>
       <button data-open="saved"><i data-icon="Heart"></i>Favoritos</button>
     </nav>
     <dialog id="panel" aria-labelledby="panel-title"></dialog>

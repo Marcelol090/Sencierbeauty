@@ -210,6 +210,7 @@ function makeWheel(select, options) {
 // Telas baixas e movimento reduzido usam somente os controles manuais.
 export function startExperience(icon) {
   const region = $('#composicoes')
+  region.toggleAttribute('data-scroll', !reduced.matches)
   const stage = $('.story')
   const toggle = $('#toggle-wheel')
   const close = $('.close-wheel')
@@ -335,10 +336,13 @@ export function startExperience(icon) {
     if (!region.hidden) measure()
   }).observe(region)
   reduced.addEventListener('change', () => {
+    // Meça antes de remover o espaço de rolagem. Assim a troca de preferência
+    // preserva o frasco visível mesmo no fim do percurso.
+    const { top, bottom } = stage.getBoundingClientRect()
+    const inView = top < innerHeight && bottom > 0
+    region.toggleAttribute('data-scroll', !reduced.matches)
     drift(0)
     if (region.hidden) return
-    const inView =
-      stage.getBoundingClientRect().top < innerHeight && stage.getBoundingClientRect().bottom > 0
     measure()
     if (inView) {
       region.scrollIntoView({ behavior: 'instant' })

@@ -551,10 +551,10 @@ b {
   letter-spacing: -0.046em;
   margin: 24px 0;
 }
-.statement em {
-  display: block;
+.statement p + p {
+  margin-top: 1em;
 }
-.statement p:not(.eyebrow) {
+.statement p {
   color: var(--muted);
   line-height: 1.65;
   font-size: clamp(16px, 1.2vw, 18px);
@@ -571,9 +571,6 @@ b {
 .guide h2 {
   font-size: clamp(42px, 4.2vw, 72px);
   line-height: 1.1;
-}
-.guide h2 em {
-  display: block;
 }
 .guide .text-link {
   margin-top: 28px;
@@ -1294,7 +1291,7 @@ textarea {
     width: 130px;
   }
   .links,
-  .tools .desktop {
+  .desktop {
     display: none;
   }
   .bar > .mobile {
@@ -1365,11 +1362,7 @@ textarea {
     font-size: clamp(36px, 10vw, 56px);
     margin: 16px 0;
   }
-  .statement em,
-  .guide h2 em {
-    display: inline;
-  }
-  .statement p:not(.eyebrow) {
+  .statement p {
     max-width: 44ch;
   }
   .ritual {

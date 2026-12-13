@@ -19,6 +19,8 @@ A abertura usa a imagem de Belle Âme e um único atalho para a vitrine. Em `#co
 
 A vitrine tem três colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
 
+* **Buscar** aceita o nome, o perfil ou várias notas. Experimente “café cacau” para ver em quais fases de Noir Velvet elas aparecem. As gravuras funcionam como atalhos de busca.
+* **Comparar notas** no desktop e **Comparar** na barra inferior do celular mostram duas fragrâncias com notas em comum, volume e preço. Para trocar um perfume, selecione o nome da coluna. Também é possível começar com dois favoritos. Ao voltar da ficha pela seta, a seleção anterior é recuperada.
 * Em **Fragrâncias**, o frasco e as três notas de cada produto acompanham a rolagem. No desktop, passar o ponteiro ou usar Tab aproxima o frasco. No celular, as notas se abrem no centro da tela. A preferência de movimento reduzido mantém todos os elementos em repouso. A direção de arte e as referências estão em [DESIGN.md](DESIGN.md).
 * **Explorar a meia-lua** abre a seção opcional depois dos produtos. O link direto é `#composicoes`. A rolagem percorre as seis pirâmides olfativas, com uma troca de luz e uma breve névoa sobre o frasco. As setas, o teclado, as miniaturas e o arraste também permitem escolher um frasco. Em telas de pouca altura ou com movimento reduzido, a seção permanece no fluxo normal da página e usa os controles manuais.
 * A ficha de cada fragrância tem endereço próprio, como `#produto/belle-ame`. As notas, os volumes, o preço e a compra ficam disponíveis antes de acionar **Ver em 360°**. O giro é ilustrativo.

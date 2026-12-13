@@ -195,7 +195,7 @@ test('sem rolagem horizontal e todas as imagens carregadas', async ({ page, isMo
     expect(cta.y + cta.height).toBeLessThan(first.y)
     expect(last.y).toBeLessThanOrEqual(invitation.y)
     await expect(page.locator('#composicoes')).toBeHidden()
-    for (const view of ['cart', 'search', 'saved', 'quiz']) {
+    for (const view of ['cart', 'search', 'saved', 'quiz', 'compare']) {
       await open(page, view)
       expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
       await close(page)
@@ -440,6 +440,9 @@ test('endereço do produto, voltar à seleção e reabrir a ficha por link', asy
   await expect(page.locator('dialog')).toBeHidden()
   await expect(page.locator('[data-filter=gourmand]')).toHaveAttribute('aria-pressed', 'true')
   await page.goForward()
+  await expect(page.locator('dialog')).toBeVisible()
+  // Simula o fechamento anterior entregue depois da reabertura pelo histórico.
+  await page.locator('dialog').dispatchEvent('close')
   await expect(page.locator('#panel-title')).toHaveText('Doux Pistacchio')
   await page.goto('/?direto#produto/libera')
   await expect(page.locator('#panel-title')).toHaveText('Libéra')
@@ -725,6 +728,23 @@ test('o parallax move cada plano de notas e mantém frasco, texto e controles es
   expect(Math.abs((await measure()).head - start.head)).toBeLessThan(1)
 })
 
+test('reduzir o movimento no fim da meia-lua mantém o perfume escolhido na tela', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  await expect(stage).toHaveCSS('position', 'sticky')
+  await position(page, 5)
+  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(stage).toHaveCSS('position', 'relative')
+  await expect(stage.locator('.scent-name')).toBeInViewport({ ratio: 1 })
+  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(stage).toHaveCSS('position', 'sticky')
+  await expect(stage.locator('.scent-name')).toBeInViewport({ ratio: 1 })
+  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+})
+
 test('todas as cenas combinam as artes das notas com as cores das duas bordas', async ({ page }) => {
   await page.goto('/#composicoes')
   const stage = page.locator('.story')
@@ -895,6 +915,169 @@ test('as notas ficam dentro da página e o preço cabe em telas baixas de notebo
         return document.documentElement.scrollWidth
       })
       expect(docWidth).toBe(width)
+    }
+  }
+})
+
+test('a busca combina notas, mostra onde aparecem e guarda o termo durante a consulta', async ({
+  page,
+}) => {
+  await open(page, 'search')
+  const input = page.locator('#query')
+  const results = page.locator('.result')
+  for (const [note, name] of [
+    ['Íris', 'Belle Âme'],
+    ['Lavanda', 'Libéra'],
+    ['Cacau', 'Noir Velvet'],
+    ['Pistache', 'Doux Pistacchio'],
+  ]) {
+    const shortcut = page.getByRole('button', { name: note, exact: true })
+    await shortcut.click()
+    await expect(input).toHaveValue(note)
+    await expect(shortcut).toHaveAttribute('aria-pressed', 'true')
+    await expect(results).toHaveCount(1)
+    await expect(results).toContainText(name)
+    await shortcut.click()
+    await expect(results).toHaveCount(4)
+  }
+  await input.fill('CACAU cafe')
+  await expect(results).toHaveCount(1)
+  await expect(results).toContainText('Saída · Amêndoa, café suave e bergamota')
+  await expect(results).toContainText('Fundo · Fava tonka, cacau, sândalo e baunilha')
+  await results.locator('[data-product]').click()
+  await expect(page.locator('#panel-title')).toHaveText('Noir Velvet')
+  await page.getByRole('button', { name: 'Busca', exact: true }).click()
+  await expect(input).toHaveValue('CACAU cafe')
+  await expect(results.locator('[data-product]')).toBeFocused()
+  await input.fill('lavanda cacau')
+  await expect(results).toHaveCount(0)
+  await page.getByRole('button', { name: 'Limpar busca' }).click()
+  await expect(input).toBeFocused()
+  await expect(results).toHaveCount(4)
+})
+
+test('a dupla acompanha o filtro e permite voltar da ficha e comprar sem abrir a meia-lua', async ({
+  page,
+}) => {
+  await page.locator('.copy a').click()
+  await page.locator('[data-filter=gourmand]').click()
+  await open(page, 'compare')
+  const one = page.getByLabel('Primeira fragrância')
+  const two = page.getByLabel('Segunda fragrância')
+  await expect(one).toHaveValue('belle-ame')
+  await expect(two).toHaveValue('doux-pistacchio')
+  await expect(two.locator('[value=belle-ame]')).toBeDisabled()
+  await expect(page.locator('.comparison tbody tr:not(.legend) strong')).toHaveText([
+    'bergamota',
+    'bergamota',
+    'jasmim',
+    'jasmim',
+    'fava tonka',
+    'fava tonka',
+  ])
+  await expect(page.locator('.comparison .legend')).toHaveText(
+    'As duas têm bergamota, jasmim e fava tonka.',
+  )
+  const prices = page.locator('.comparison-actions span')
+  await expect(prices).toHaveText(['200 mL · R$ 64,90', '200 mL · R$ 64,90'])
+  for (const btn of await page.locator('.comparison-actions button').all()) {
+    await expect(btn).toBeInViewport({ ratio: 1 })
+  }
+  await two.selectOption('noir-velvet')
+  await expect(page.locator('.comparison')).toContainText('Amêndoa, café suave e bergamota')
+  await expect(page.locator('.comparison')).not.toContainText('Pistache verde')
+  await page.locator('dialog [data-product=noir-velvet]').click()
+  await expect(page).toHaveURL(/#produto\/noir-velvet$/)
+  await page.goBack()
+  await expect(two).toHaveValue('noir-velvet')
+  await expect(page.locator('dialog [data-product=noir-velvet]')).toBeFocused()
+  await page.locator('dialog [data-product=belle-ame]').click()
+  await page.locator('[data-volume="30"]').click()
+  await page.locator('[data-buy=belle-ame]').click()
+  await expect(page.locator('.cart-lines')).toContainText('Belle Âme')
+  await expect(page.locator('.totals')).toContainText('28,90')
+  await close(page)
+  await expect(page.locator('#composicoes')).toBeHidden()
+  await expect(page.locator('[data-filter=gourmand]')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('[data-filter=floral]').click()
+  await open(page, 'compare')
+  await expect(two).toHaveValue('libera')
+})
+
+test('a comparação parte dos favoritos e distingue notas com nomes parecidos', async ({ page }) => {
+  for (const id of ['libera', 'noir-velvet']) await page.locator(`.product [data-save=${id}]`).click()
+  await open(page, 'saved')
+  await page.getByRole('button', { name: 'Comparar favoritos' }).click()
+  await expect(page.getByLabel('Primeira fragrância')).toHaveValue('libera')
+  await expect(page.getByLabel('Segunda fragrância')).toHaveValue('noir-velvet')
+  await expect(page.locator('.comparison tbody tr:not(.legend) strong')).toHaveText([
+    'jasmim sambac',
+    'Jasmim sambac',
+  ])
+  await page.locator('dialog [data-product=libera]').click()
+  await page.getByRole('button', { name: 'Comparação' }).click()
+  await expect(page.getByLabel('Segunda fragrância')).toHaveValue('noir-velvet')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog')).not.toBeVisible()
+  await page.locator('[data-filter=oriental]').click()
+  await open(page, 'compare')
+  await expect(page.getByLabel('Primeira fragrância')).toHaveValue('noir-velvet')
+  await expect(page.getByLabel('Segunda fragrância')).not.toHaveValue('noir-velvet')
+})
+
+test('comparação e busca por notas seguem os critérios automáticos de acessibilidade nos dois temas', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.locator('footer .theme').click()
+    for (const view of ['compare', 'search']) {
+      await open(page, view)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze()
+      expect
+        .soft(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]))
+        .toEqual([])
+      await close(page)
+    }
+  }
+})
+
+test('as seis duplas mantêm os preços e as ações visíveis também nas telas baixas', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page, 'compare')
+  const picks = page.locator('.comparison select')
+  const initial = page.viewportSize()
+  const compact = isMobile ? { width: 360, height: 640 } : { width: 1280, height: 720 }
+  for (const size of [initial, compact]) {
+    await page.setViewportSize(size)
+    // Seis combinações, sem escolher o mesmo perfume nas duas colunas.
+    await picks.nth(0).selectOption('belle-ame')
+    for (const [side, id] of [
+      [1, 'libera'],
+      [1, 'noir-velvet'],
+      [1, 'doux-pistacchio'],
+      [0, 'noir-velvet'],
+      [0, 'libera'],
+      [1, 'noir-velvet'],
+    ]) {
+      await picks.nth(side).selectOption(id)
+      const fit = await page.locator('#panel').evaluate((dialog) => {
+        const bounds = dialog.getBoundingClientRect()
+        const controls = dialog.querySelectorAll('.comparison-actions button')
+        return (
+          dialog.scrollWidth === dialog.clientWidth &&
+          dialog.scrollHeight === dialog.clientHeight &&
+          controls.length === 2 &&
+          [...controls].every((button) => {
+            const rect = button.getBoundingClientRect()
+            return rect.bottom <= bounds.bottom && rect.height >= 44
+          })
+        )
+      })
+      expect(fit, `${size.width} px · ${id}`).toBe(true)
     }
   }
 })
