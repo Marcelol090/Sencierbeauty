@@ -25,7 +25,7 @@ import {
   LayoutGrid,
 } from 'lucide'
 import { startExperience } from './experience.js'
-import { transitionIn, reflow } from './motion.js'
+import { reduced, transitionIn, reflow } from './motion.js'
 import wordmark from './wordmark.svg?raw'
 import {
   PRODUCTS,
@@ -156,7 +156,7 @@ function kitCard(kit) {
   const names = kit.items.map((id) => product(id).name)
   const last = names.pop()
   return `<article class="kit">
-    ${img(kit, true)}
+    <div class="kit-picture">${img(kit, true)}</div>
     <div class="kit-caption"><h3>${kit.name}</h3><span>${kit.items.length} × 200 mL</span></div>
     <p>${names.join(', ')} e ${last}</p>
     <div class="kit-price"><div><s>${money(subtotal)}</s> ${money(total)}<small>Economize ${money(discount)}</small></div>
@@ -338,7 +338,9 @@ function productPanel(id) {
     if (!model.hidden && !texture) {
       // A arte do frasco é carregada só ao pedir o giro, sem depender da meia-lua.
       texture = new Image()
-      texture.onload = () => rotate(angle)
+      texture.onload = () => {
+        if (canvas.isConnected) rotate(angle)
+      }
       texture.onerror = () => {
         if (!canvas.isConnected) return
         model.hidden = true
@@ -363,12 +365,28 @@ function productPanel(id) {
     if (canvas.hasPointerCapture(e.pointerId)) rotate(Math.round(initial + (start - e.clientX) * 1.5))
   }
 }
-function rotate(deg) {
-  if (!$('.model:not([hidden])', panel)) return
+// A leitura do controle muda de imediato. Só o desenho interpola os
+// passos das setas. O ponteiro, o teclado e o deslizador têm prioridade.
+let turnFrame,
+  renderedAngle = 0
+function rotate(deg, animate = false) {
+  cancelAnimationFrame(turnFrame)
+  const canvas = $('.model:not([hidden]) canvas', panel)
+  if (!canvas || !panel.open) return
   angle = deg === 360 ? deg : ((deg % 360) + 360) % 360
   $('.rotate input').value = angle
   $('output', panel).value = angle + '°'
-  drawBottle3D($('canvas', panel), texture, selected, angle, volume)
+  const from = renderedAngle
+  const distance = ((angle - from + 540) % 360) - 180
+  const start = performance.now()
+  const draw = (time) => {
+    if (!canvas.isConnected || !panel.open) return
+    const progress = animate && !reduced.matches ? Math.min(1, Math.max(0, (time - start) / 270)) : 1
+    renderedAngle = progress < 1 ? from + distance * (1 - (1 - progress) ** 3) : angle
+    drawBottle3D(canvas, texture, selected, renderedAngle, volume)
+    if (progress < 1) turnFrame = requestAnimationFrame(draw)
+  }
+  draw(start)
 }
 window.addEventListener('resize', () => rotate(angle))
 
@@ -526,7 +544,7 @@ document.addEventListener('click', (event) => {
     $('.photo-caption').hidden = volume === 200
     rotate(angle)
   }
-  if (data.rotate) rotate(angle + Number(data.rotate))
+  if (data.rotate) rotate(angle + Number(data.rotate), true)
   if (data.add || data.buy) {
     add(data.add || data.buy, data.add ? 200 : volume)
     bag()

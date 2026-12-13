@@ -5,20 +5,26 @@ reduced.addEventListener('change', () => {
   if (reduced.matches) for (const animation of running.values()) animation.cancel()
 })
 
-export function transitionIn(node, { x = 0, y = 0, duration = 200 } = {}) {
+export function play(node, frames, duration, easing = 'cubic-bezier(0.22,1,0.36,1)') {
   if (!node || !node.animate || reduced.matches) return
   running.get(node)?.cancel()
-  const animation = node.animate(
-    [
-      { transform: `translate(${x}px, ${y}px)`, opacity: 0.56 },
-      { transform: 'none', opacity: 1 },
-    ],
-    { duration, easing: 'cubic-bezier(0.22,1,0.36,1)' },
-  )
+  const animation = node.animate(frames, { duration, easing })
   running.set(node, animation)
   animation.onfinish = animation.oncancel = () => {
     if (running.get(node) === animation) running.delete(node)
   }
+  return animation
+}
+
+export function transitionIn(node, { x = 0, y = 0, duration = 200, opacity = 0.56 } = {}) {
+  play(
+    node,
+    [
+      { transform: `translate(${x}px, ${y}px)`, opacity },
+      { transform: 'none', opacity: 1 },
+    ],
+    duration,
+  )
 }
 
 // A posição final é calculada pela grade. Sinalize a direção do deslocamento

@@ -275,10 +275,10 @@ b {
   height: 18px;
 }
 .masthead {
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   position: sticky;
   top: 0;
   background: var(--cream);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   z-index: 5;
 }
 .bar {
@@ -373,9 +373,6 @@ b {
 .save[aria-pressed='true'] svg {
   fill: currentColor;
 }
-.section {
-  padding-block: 64px 96px;
-}
 .section-top {
   display: flex;
   align-items: center;
@@ -414,24 +411,82 @@ b {
   color: var(--muted);
   font-size: 15px;
 }
-.about h2 {
-  margin-block: 16px 24px;
+/* O cetim é uma camada contínua. A inclinação nasce no próprio cabeçalho,
+   para continuar entre as fotos mesmo quando o título muda de altura. */
+.atelier {
+  position: relative;
+  isolation: isolate;
+  --plum: #381b28;
+  --overlap: clamp(32px, 5vw, 80px);
+  background: var(--plum);
 }
-.about .text-link {
-  margin-top: 24px;
+.fabric {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: -1;
 }
-.statement p:not(.eyebrow) {
-  color: var(--muted);
-  line-height: 28px;
-  max-width: 440px;
+.fabric img {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 84%;
+  object-position: 36% center;
+  opacity: 0.85;
+  mask-image: linear-gradient(transparent, black 14% 66%, rgb(0 0 0 / 0.63));
+}
+.sets-intro {
+  position: relative;
+  background: var(--cream);
+  padding: clamp(36px, 3.4vw, 60px) 0 clamp(24px, 2.6vw, 44px);
+}
+.sets-intro::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: min(17vw, 268px);
+  background: var(--cream);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 100%);
+}
+.sets-intro .section-top {
+  margin: auto;
+  gap: 32px;
+}
+.sets-intro .section-top::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--rule);
+}
+.sets-intro p {
+  order: 1;
+}
+#sets,
+.about {
+  --ink: #fffaf3;
+  --muted: #efdbd7;
+  --rose: #f4b6bd;
+  --action: var(--ink);
+  --contrast: #391525;
+  color: var(--ink);
+}
+#sets {
+  position: relative;
 }
 .kit {
   grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+}
+.kit-picture {
+  aspect-ratio: 8/5;
+  overflow: clip;
+  border-radius: var(--radius);
+  background: #d9a193;
 }
 .kit img {
-  aspect-ratio: 8/5;
-  border-radius: var(--radius);
   width: 100%;
+  height: 100%;
 }
 .kit h3 {
   font-size: 32px;
@@ -445,7 +500,8 @@ b {
   font-size: 14px;
 }
 .kit-price {
-  margin-top: 24px;
+  margin-top: auto;
+  padding-top: 24px;
 }
 .kit-price div {
   font-size: 20px;
@@ -465,25 +521,79 @@ b {
   margin-top: 4px;
 }
 .about {
-  background: var(--soft);
-  padding-bottom: clamp(64px, 6.5vw, 96px);
+  padding-top: clamp(88px, 9vw, 148px);
+  background: linear-gradient(transparent calc(100% - var(--overlap)), var(--cream) 0);
+}
+.about .grid {
+  align-items: center;
 }
 .ritual {
-  height: max(260px, 38vw);
-  margin-bottom: clamp(56px, 6.5vw, 96px);
+  grid-column: 6/-1;
+  position: relative;
+  aspect-ratio: 1.55;
   overflow: clip;
 }
 .ritual img {
   height: 100%;
   width: 100%;
-  object-position: 51% 100%;
+  object-position: 84% center;
 }
 .statement {
   grid-column: span 5;
+  margin-bottom: calc(var(--overlap) + 40px);
+}
+.statement h2 {
+  font-size: clamp(58px, 6.25vw, 96px);
+  font-weight: 400;
+  line-height: 1.03;
+  letter-spacing: -0.046em;
+  margin: 24px 0;
+}
+.statement em {
+  display: block;
+}
+.statement p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: clamp(16px, 1.2vw, 18px);
+  max-width: min(90%, 410px);
+  text-wrap: pretty;
+}
+.guide {
+  padding-block: clamp(72px, 7.7vw, 136px);
+  background: linear-gradient(var(--cream) 38%, var(--soft));
+}
+.guide-intro {
+  grid-column: span 5;
+}
+.guide h2 {
+  font-size: clamp(42px, 4.2vw, 72px);
+  line-height: 1.1;
+}
+.guide h2 em {
+  display: block;
+}
+.guide .text-link {
+  margin-top: 28px;
 }
 .faq {
-  grid-column: 7/-1;
-  align-self: center;
+  grid-column: 6/-1;
+  border-top: 1px solid var(--rule);
+}
+.faq summary::after {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,
+    linear-gradient(currentColor 0 0) center / 1px 100% no-repeat;
+  transition: transform 220ms var(--motion);
+}
+.faq details[open] summary::after {
+  content: '';
+  transform: rotate(90deg);
+  background-image: none, linear-gradient(currentColor 0 0);
 }
 details {
   border-bottom: 1px solid var(--rule);
@@ -517,7 +627,7 @@ details p {
   line-height: 28px;
 }
 footer {
-  background: #381d26;
+  background: linear-gradient(108deg, #45212e, #2b121d);
   color: var(--paper);
   --paper: #fff5ef;
   font-size: 15px;
@@ -1047,9 +1157,6 @@ textarea {
     --side: 4.7vw;
     --header: 80px;
   }
-  .section {
-    padding-block: 48px 64px;
-  }
 }
 @media (max-width: 1040px) {
   :root {
@@ -1080,13 +1187,6 @@ textarea {
   .kit-price small {
     font-size: 13px;
   }
-  .statement {
-    grid-column: span 5;
-  }
-  .statement h2 {
-    font-size: 40px;
-    line-height: 48px;
-  }
   .detail-info {
     padding: 48px 32px 32px;
   }
@@ -1106,15 +1206,25 @@ textarea {
   }
   .kit,
   .statement,
-  .faq {
+  .ritual {
     grid-column: span 4;
   }
-  .kit {
-    display: flex;
-    flex-direction: column;
+  .ritual {
+    align-self: stretch;
+    aspect-ratio: auto;
+  }
+  .ritual img {
+    position: absolute;
+    inset: 0;
+    object-position: 62% center;
+  }
+  .guide-intro {
+    grid-column: span 3;
+  }
+  .faq {
+    grid-column: span 5;
   }
   .kit-price {
-    margin-top: auto;
     padding-top: 16px;
   }
   .kit-caption span {
@@ -1223,26 +1333,67 @@ textarea {
     width: 20px;
     height: 20px;
   }
-  .about {
-    padding-bottom: 48px;
+  .fabric img {
+    height: 78%;
+    object-position: 0 center;
+    opacity: 0.72;
   }
-  .ritual {
-    margin-bottom: 36px;
-    height: clamp(255px, 74vw, 360px);
-  }
-  .section {
-    padding-block: 48px;
-  }
-  .section-top {
+  .sets-intro .section-top {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 8px;
   }
-  .section-top h2,
-  .statement h2 {
+  .sets-intro .section-top::after {
+    display: none;
+  }
+  .sets-intro::after {
+    height: 36vw;
+  }
+  .section-top h2 {
     font-size: 36px;
     line-height: 44px;
+  }
+  #sets {
+    row-gap: 48px;
+  }
+  .about {
+    padding-top: 72px;
+  }
+  .statement {
+    margin-bottom: 0;
+  }
+  .statement h2 {
+    font-size: clamp(36px, 10vw, 56px);
+    margin: 16px 0;
+  }
+  .statement em,
+  .guide h2 em {
+    display: inline;
+  }
+  .statement p:not(.eyebrow) {
+    max-width: 44ch;
+  }
+  .ritual {
+    aspect-ratio: 1.28;
+  }
+  .ritual img {
+    object-position: 73% center;
+  }
+  .guide {
+    padding-block: 48px;
+  }
+  .guide .grid {
+    row-gap: 24px;
+  }
+  .guide-intro,
+  .faq {
+    grid-column: 1/-1;
+  }
+  .guide h2 {
+    font-size: clamp(28px, 8.7vw, 44px);
+  }
+  .guide .text-link {
+    margin-top: 8px;
   }
   .kit p,
   .section-top p {

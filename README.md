@@ -19,7 +19,7 @@ A abertura usa a imagem de Belle Âme e um único atalho para a vitrine. Em `#co
 
 A vitrine tem três colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
 
-* **Explorar a meia-lua** abre a seção opcional depois dos produtos. A rolagem percorre as seis pirâmides olfativas. As setas, o teclado, os pontos e o arraste também permitem escolher um frasco. Em telas de pouca altura ou com movimento reduzido, a seção permanece no fluxo normal da página e usa os controles manuais.
+* **Explorar a meia-lua** abre a seção opcional depois dos produtos. O link direto é `#composicoes`. A rolagem percorre as seis pirâmides olfativas, com uma troca de luz e uma breve névoa sobre o frasco. As setas, o teclado, as miniaturas e o arraste também permitem escolher um frasco. Em telas de pouca altura ou com movimento reduzido, a seção permanece no fluxo normal da página e usa os controles manuais.
 * A ficha de cada fragrância tem endereço próprio, como `#produto/belle-ame`. As notas, os volumes, o preço e a compra ficam disponíveis antes de acionar **Ver em 360°**. O giro é ilustrativo.
 * O catálogo em `src/catalog.js` mantém quatro itens à venda. Ambre Caramel e Sol Doré são prévias da meia-lua, com nomes e notas pendentes de aprovação da Senciér. Ficam fora da vitrine, da sacola, dos kits e das recomendações de compra.
 

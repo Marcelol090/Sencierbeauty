@@ -1,5 +1,6 @@
 import { SCENTS, VOLUMES, money } from './catalog.js'
-import { reduced, transitionIn } from './motion.js'
+import { play, reduced, transitionIn } from './motion.js'
+import { makeSpray } from './spray.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const all = (selector, root = document) => [...root.querySelectorAll(selector)]
@@ -58,71 +59,150 @@ function swipe(root, done, move = () => {}) {
   root.addEventListener('pointercancel', finish)
 }
 
-function makeWheel(select) {
+function makeWheel(select, options) {
   const wheel = $('.wheel')
-  $('.flacons').innerHTML = SCENTS.map(
-    (p, i) =>
-      `<button type="button" tabindex="-1" aria-label="Selecionar ${p.name}" class="flacon" data-index="${i}"><img alt="" draggable="false" src="${picture('frasco-' + p.id)}"></button>`,
-  ).join('')
-  const bottles = all('.flacon')
-  let position = 0,
-    target = 0,
-    frame,
-    drag = 0,
-    last
-  // A órbita é contínua. A distância angular determina posição, escala e profundidade.
+  const spray = makeSpray($('.mist'))
+  const crescent = $('.crescent')
+  const composition = $('.composition')
+  const accords = $('.accords')
+  const stage = $('.story')
+  const background = $('.backdrop')
+  const foregrounds = SCENTS.map(({ id }) => {
+    const el = document.createElement('span')
+    el.className = 'botanical'
+    el.dataset.scent = id
+    background.prepend(el)
+    return el
+  })
+  // O mesmo arquivo do centro também identifica a opção correspondente no seletor.
+  const bottles = SCENTS.map(({ id }, i) => {
+    const bottle = new Image()
+    bottle.src = picture('frasco-' + id)
+    bottle.draggable = false
+    bottle.alt = ''
+    options[i].prepend(bottle.cloneNode())
+    const holder = document.createElement('span')
+    holder.className = 'flacon'
+    holder.append(bottle)
+    $('.flacons').append(holder)
+    const notes = new Image()
+    notes.src = picture('notas-' + id)
+    notes.alt = ''
+    $('.ingredients').append(notes)
+    const accord = document.createElement('div')
+    accord.className = 'accord'
+    accord.dataset.scent = id
+    accord.innerHTML =
+      '<span class="accent"></span><span class="heart"></span><span class="base-note"></span>'
+    accords.append(accord)
+    return holder
+  })
+  const notes = all('.ingredients img')
+  let active, outgoing
+  let drag = 0
+  // Ao arrastar, o dedo comanda a órbita em tempo real.
   function paint(value) {
     bottles.forEach((bottle, i) => {
       const delta = wrap(i - value + count / 2) - count / 2
       const distance = Math.abs(delta)
-      const opacity = clamp((1.72 - distance) / 0.64)
+      const opacity = clamp(1 - distance / 0.88)
       bottle.style.opacity = opacity
       bottle.style.visibility = opacity ? 'visible' : 'hidden'
       if (!opacity) return
-      const angle = delta * 0.53
-      const x = 226 * Math.sin(angle)
-      const y = 31 * (1 - Math.cos(angle))
-      const size = 1 - Math.min(1.6, distance) ** 1.5 * 0.18
-      bottle.style.transform = `translate3d(${x}%,${y}%,0) rotate(${delta * 13}deg) scale(${size})`
+      const angle = delta * 0.88
+      const x = 232 * Math.sin(angle)
+      const y = -52 * (1 - Math.cos(angle))
+      const size = 1 - distance * 0.27
+      bottle.style.transform = `translate3d(${x}%,${y}%,0) rotate(${delta * 17}deg) scale(${size})`
       bottle.style.zIndex = 10 - Math.round(distance * 5)
     })
   }
-  function tick(time) {
-    const dt = Math.min(50, time - (last || time - 16))
-    last = time
-    const difference = target + drag - position
-    position += difference * (1 - Math.exp(-dt / (drag ? 42 : 102)))
-    if (Math.abs(difference) < 0.001 || reduced.matches) {
-      position = target + drag
-      frame = last = undefined
-    } else frame = requestAnimationFrame(tick)
-    paint(position)
-  }
-  function settle() {
-    if (reduced.matches) {
-      position = target
-      paint(position)
-    } else if (!frame) frame = requestAnimationFrame(tick)
+  function release(i) {
+    const bottle = bottles[i]
+    const transform = bottle.style.transform
+    const opacity = bottle.style.opacity
+    paint(i)
+    if (drag) {
+      drag = 0
+      composition.style.removeProperty('--pull')
+      play(
+        bottle,
+        [
+          { transform, opacity },
+          { transform: 'none', opacity: 1 },
+        ],
+        310,
+      )
+    }
   }
 
-  wheel.addEventListener('click', (event) => {
-    const bottle = event.target.closest('.flacon')
-    if (bottle) select(Number(bottle.dataset.index))
+  // Cada plano interpreta esses deslocamentos em relação ao próprio tamanho.
+  // O frasco e a névoa mantêm o mesmo eixo.
+  function depth(x = 0, y = 0) {
+    stage.style.setProperty('--depth-x', x + 'px')
+    stage.style.setProperty('--depth-y', y + 'px')
+  }
+  stage.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || reduced.matches) return
+    depth(20 * (event.clientX / innerWidth - 0.5), 12 * (event.clientY / innerHeight - 0.5))
+  })
+  stage.addEventListener('pointerleave', () => depth())
+  reduced.addEventListener('change', () => {
+    depth()
+    if (drag) release(active)
   })
   const stepSize = () => Math.max(76, bottles[0].offsetWidth * 1.25)
   swipe(
     wheel,
-    (dx) => select(wrap(target - Math.sign(dx) * clamp(Math.round(Math.abs(dx) / stepSize()), 1, 3))),
+    (dx) => select(wrap(active - Math.sign(dx) * clamp(Math.round(Math.abs(dx) / stepSize()), 1, 3))),
     (dx) => {
-      drag = reduced.matches ? 0 : clamp(-dx / stepSize(), -3, 3)
-      settle()
+      if (reduced.matches) return
+      if (!dx) return release(active)
+      outgoing?.cancel()
+      drag = clamp(-dx / stepSize(), -3, 3)
+      composition.style.setProperty('--pull', clamp(dx / stepSize(), -1, 1))
+      paint(active + drag)
     },
   )
-  paint(position)
   return (i) => {
-    drag = 0
-    target += wrap(i - target + count / 2) - count / 2
-    settle()
+    if (active === i) return release(i)
+    const delta = active === undefined ? 0 : wrap(i - active + count / 2) - count / 2
+    const dragged = drag !== 0
+    outgoing?.cancel()
+    release(i)
+    if (active !== undefined) {
+      // O eixo do borrifador permanece imóvel em trocas por scroll,
+      // botões e teclado. A névoa cobre a passagem de um rótulo ao outro.
+      notes[active].classList.remove('current')
+      accords.children[active].classList.remove('current')
+      foregrounds[active].classList.remove('current')
+      if (!dragged) {
+        outgoing = play(
+          bottles[active],
+          [
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 1, offset: 0 },
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 1, offset: 0.33 },
+            { visibility: 'visible', transform: 'none', zIndex: 12, opacity: 0 },
+          ],
+          415,
+          'ease-in-out',
+        )
+      }
+      spray()
+    }
+    active = i
+    background.dataset.scent = SCENTS[i].id
+    notes[i].classList.add('current')
+    accords.children[i].classList.add('current')
+    foregrounds[i].classList.add('current')
+    play(
+      crescent,
+      [
+        { opacity: 0.24, transform: 'rotate(' + -8 * Math.sign(delta) + 'deg) scale(.87)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      790,
+    )
   }
 }
 
@@ -144,6 +224,7 @@ export function startExperience(icon) {
       `<button type="button" aria-label="${p.name}" data-index="${i}" data-scent="${p.id}"><span>${p.name}</span></button>`,
   ).join('')
   const options = all('button', menu)
+  const pyramid = all('.pyramid div')
   function show(i) {
     const p = SCENTS[i]
     const direction = Math.sign(wrap(i - current + count / 2) - count / 2)
@@ -156,11 +237,13 @@ export function startExperience(icon) {
     $('.scent-name').textContent = p.name
     $('.inspiration strong').textContent = p.inspiration
     $('.scent-description').textContent = p.desc
-    all('.pyramid dd').forEach((node, j) => (node.textContent = Object.values(p.notes)[j]))
-    if (direction) {
-      transitionIn($('.story-copy'), { x: 9 * direction })
-      transitionIn($('.pyramid'), { y: 8 * direction, duration: 240 })
-    }
+    const layers = Object.values(p.notes)
+    pyramid.forEach((row, j) => {
+      $('dd', row).textContent = layers[j]
+      if (direction)
+        transitionIn(row, { y: (4 + 3 * j) * direction, duration: 260 + 70 * j, opacity: 0.9 })
+    })
+    if (direction) transitionIn($('.story-copy'), { x: 12 * direction, duration: 360, opacity: 0.9 })
     options.forEach((node, j) => node.setAttribute('aria-pressed', j === i))
     action.innerHTML = p.preview
       ? `<a href="#colecao" class="text-link">Voltar à vitrine ${icon('ArrowUp')}</a>`
@@ -170,18 +253,32 @@ export function startExperience(icon) {
   function measure() {
     step = (region.offsetHeight - stage.offsetHeight) / (count - 1)
   }
+  // O seno passa pelo repouso em cada seleção. A direção se inverte
+  // suavemente na troca de frascos, inclusive quando se rola para trás.
+  function drift(position) {
+    const value = Math.sin(Math.PI * position)
+    stage.style.setProperty('--drift', value.toFixed(4))
+  }
   function follow() {
     frame = undefined
-    if (region.hidden || step <= 0) return
+    if (region.hidden || reduced.matches) return
     const distance = header.offsetHeight - region.getBoundingClientRect().top
-    const i = clamp(Math.round(distance / step), 0, count - 1)
+    if (step <= 0) {
+      // Em telas baixas as notas acompanham a passagem livre da seção.
+      drift(clamp(distance / stage.offsetHeight, -0.5, 0.5))
+      return
+    }
+    const position = clamp(distance / step, 0, count - 1)
+    drift(position)
+    const i = Math.round(position)
     if (current !== i) show(i)
   }
   function schedule() {
-    if (!frame && step > 0) frame = requestAnimationFrame(follow)
+    if (!frame && !reduced.matches) frame = requestAnimationFrame(follow)
   }
   function select(index) {
     const i = wrap(index)
+    if (step > 0) drift(i)
     show(i)
     if (step > 0)
       window.scrollTo({ top: region.offsetTop - header.offsetHeight + i * step, behavior: 'instant' })
@@ -194,7 +291,8 @@ export function startExperience(icon) {
     $('span', toggle).textContent = open ? 'Fechar a meia-lua' : 'Explorar a meia-lua'
     region.hidden = !open
     if (open) {
-      rotate ??= makeWheel(select)
+      rotate ??= makeWheel(select, options)
+      drift(0)
       show(0)
       measure()
       region.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -202,14 +300,33 @@ export function startExperience(icon) {
       window.addEventListener('scroll', schedule, { passive: true })
     } else {
       window.removeEventListener('scroll', schedule)
+      if (location.hash === '#composicoes') history.replaceState(null, '', '#meia-lua')
       toggle.scrollIntoView({ block: 'center', behavior: 'instant' })
       toggle.focus({ preventScroll: true })
     }
   }
-  toggle.onclick = () => expand(region.hidden)
-  close.onclick = () => expand(false)
+  // Link direto para quem escolheu abrir a experiência.
+  function openLink() {
+    if (location.hash === '#composicoes' && region.hidden) expand(true)
+  }
+  window.addEventListener('hashchange', openLink)
+  openLink()
+  // Só a ilustração muda de plano. O primeiro gesto já alcança o carrossel.
+  function switchPanel(open) {
+    expand(open)
+    play(
+      $(open ? '.composition' : '.herbarium'),
+      [
+        { transform: 'translateY(3%) scale(0.91)', opacity: 0.72 },
+        { transform: 'none', opacity: 1 },
+      ],
+      open ? 480 : 320,
+    )
+  }
+  toggle.onclick = () => switchPanel(region.hidden)
+  close.onclick = () => switchPanel(false)
   region.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') expand(false)
+    if (e.key === 'Escape') switchPanel(false)
   })
   all('[data-step]').forEach((button) => (button.onclick = () => change(Number(button.dataset.step))))
   options.forEach((button, i) => (button.onclick = () => select(i)))
@@ -218,6 +335,7 @@ export function startExperience(icon) {
     if (!region.hidden) measure()
   }).observe(region)
   reduced.addEventListener('change', () => {
+    drift(0)
     if (region.hidden) return
     const inView =
       stage.getBoundingClientRect().top < innerHeight && stage.getBoundingClientRect().bottom > 0

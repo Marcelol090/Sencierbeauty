@@ -511,3 +511,246 @@ test('a abertura deixa o botão acima da barra inferior em janelas baixas', asyn
     expect(cta.y + cta.height).toBeLessThan(limit)
   }
 })
+
+test('a névoa acompanha o borrifador e a última escolha prevalece nas trocas rápidas', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('#toggle-wheel').click()
+  const stage = page.locator('.story')
+  await page.locator('.flacon img').evaluateAll((list) => Promise.all(list.map((img) => img.decode())))
+  const result = await stage.evaluate((stage) => {
+    const change = (i) => stage.querySelectorAll('.scent-list button')[i].click()
+    const rect = (s) => stage.querySelector(s).getBoundingClientRect()
+    const source = rect('.flacon')
+    const axis = source.x + source.width / 2
+    const top = rect('.controls').top
+    change(1)
+    const mist = stage.querySelector('.mist')
+    const frames = mist.getAnimations({ subtree: true })
+    for (const animation of frames) {
+      animation.pause()
+      animation.currentTime = 175
+    }
+    const vapor = rect('.mist')
+    const centered = Math.abs(vapor.x + vapor.width / 2 - axis)
+    const visible = [...mist.children].some((el) => Number(getComputedStyle(el).opacity) > 0.1)
+    for (const i of [2, 4, 0, 5, 3]) change(i)
+    return { visible, centered, top, canceled: frames.every((a) => a.playState === 'idle') }
+  })
+  expect(result.visible && result.canceled).toBe(true)
+  expect(result.centered).toBeLessThan(1)
+  await expect(stage).toHaveAttribute('data-scent', 'doux-pistacchio')
+  await expect(stage.locator('.ingredients .current')).toHaveAttribute(
+    'src',
+    /notas-doux-pistacchio.webp/,
+  )
+  await expect(stage.locator('.story-action a')).toHaveAttribute('data-product', 'doux-pistacchio')
+  await expect.poll(() => stage.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  expect(Math.abs((await stage.locator('.controls').boundingBox()).y - result.top)).toBeLessThan(1)
+  await expect(stage.locator('.flacon:visible')).toHaveCount(1)
+  await expect(stage.locator('.flacon:visible img')).toHaveAttribute(
+    'src',
+    /frasco-doux-pistacchio.webp/,
+  )
+})
+
+test('o link de composições abre as seis cenas sem baixar a névoa com movimento reduzido', async ({
+  page,
+}) => {
+  const assets = () =>
+    page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
+  const before = await assets()
+  for (const file of [
+    'luz.webp',
+    'acentos.webp',
+    'acordes.webp',
+    'botanica.webp',
+    'meia-lua.webp',
+    'nevoa.webp',
+  ])
+    expect(before).not.toContain(file)
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  await expect(stage).toBeInViewport({ ratio: 0.99 })
+  await stage.locator('img').evaluateAll((list) => Promise.all(list.map((i) => i.decode())))
+  for (const [i, [id]] of chapters.entries()) {
+    await stage.locator('.scent-list button').nth(i).click()
+    await expect(stage.locator('.ingredients .current')).toHaveAttribute(
+      'src',
+      './images/notas-' + id + '.webp',
+    )
+    await expect(stage.locator('.flacon:visible img')).toHaveAttribute(
+      'src',
+      './images/frasco-' + id + '.webp',
+    )
+    await expect(stage.locator('.backdrop').first()).toHaveAttribute('data-scent', id)
+    expect(await stage.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  }
+  expect(await assets()).not.toContain('nevoa.webp')
+  await stage.locator('.close-wheel').click()
+  await expect(page).toHaveURL(/#meia-lua$/)
+})
+
+test('o giro em 360° pode ser interrompido e retoma o ângulo indicado pelo controle', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('.photo [data-product=libera]').click()
+  await page.locator('.view-toggle').click()
+  const canvas = page.locator('dialog canvas')
+  await expect.poll(() => canvas.evaluate((el) => el.width)).toBeGreaterThan(300)
+  const front = await canvas.evaluate((el) => el.toDataURL())
+  const next = page.locator('[data-rotate="45"]')
+  await next.evaluate((el) => {
+    el.click()
+    el.click()
+  })
+  await expect(page.locator('dialog output')).toHaveText('90°')
+  await page.locator('dialog input[type=range]').press('Home')
+  await expect(page.locator('dialog output')).toHaveText('0°')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await next.click()
+  await expect(page.locator('dialog output')).toHaveText('45°')
+  expect(await canvas.evaluate((el) => el.toDataURL())).not.toEqual(front)
+  await page.locator('[data-rotate="-45"]').click()
+  expect(await canvas.evaluate((el) => el.toDataURL())).toEqual(front)
+})
+
+test('o cetim reage à rolagem nos dois sentidos sem deslocar o preço ou interceptar a compra', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const read = (section) =>
+    page.evaluate(async (section) => {
+      document.querySelector(section).scrollIntoView({ behavior: 'instant' })
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const silk = getComputedStyle(document.querySelector('.fabric img'))
+      const button = document.querySelector('[data-kit=trio]').getBoundingClientRect()
+      const price = document.querySelector('.kit-price div').getBoundingClientRect()
+      return {
+        shift: new DOMMatrixReadOnly(silk.transform).m42,
+        priceY: price.y + scrollY,
+        buttonY: button.y + scrollY,
+      }
+    }, section)
+
+  const start = await read('#kits')
+  const end = await read('#essencia')
+  const back = await read('#kits')
+  expect(end.shift).toBeGreaterThan(start.shift)
+  expect(back.shift).toBeCloseTo(start.shift, 1)
+  expect(end.buttonY).toBeCloseTo(start.buttonY, 1)
+  expect(end.priceY).toBeCloseTo(start.priceY, 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.fabric img')).toHaveCSS('transform', 'none')
+  await expect(page.locator('.kit-picture img').first()).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('.kit-price div').first()).toBeInViewport({ ratio: 1 })
+  await page.locator('[data-kit=trio]').click()
+  await expect(page.locator('.cart-item')).toHaveCount(3)
+})
+
+test('a foto de aplicação liga a história da marca às dúvidas e ao retorno à vitrine', async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await open(page, 'menu')
+  await page.locator(isMobile ? 'dialog a[href="#essencia"]' : '.links a[href="#essencia"]').click()
+  await expect(page.locator('#about-title')).toBeInViewport({ ratio: 1 })
+  const photo = await page.locator('.ritual').boundingBox()
+  const copy = await page.locator('.statement').boundingBox()
+  const guide = await page.locator('.guide-intro').boundingBox()
+  if (isMobile) expect(photo.y).toBeGreaterThan(copy.y + copy.height)
+  else expect(photo.x).toBeGreaterThan(copy.x + copy.width)
+  expect(guide.y).toBeGreaterThan(photo.y + photo.height)
+  const faq = page.locator('.faq details').nth(2)
+  await faq.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(faq.locator('p')).toBeVisible()
+  await page.locator('.guide a').click()
+  await expect(page.locator('#shop-title')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.product:visible')).toHaveCount(4)
+  await expect(page.locator('#composicoes')).toBeHidden()
+})
+
+test('o parallax move cada plano de notas e mantém frasco, texto e controles estáveis', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  const accord = stage.locator('.accord.current')
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  const settle = () =>
+    expect.poll(() => stage.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0)
+  const measure = () =>
+    stage.evaluate((node) => {
+      const center = (selector) => {
+        const rect = node.querySelector(selector).getBoundingClientRect()
+        return rect.top + rect.height / 2
+      }
+      return {
+        head: center('.accord.current .accent'),
+        heart: center('.accord.current .heart'),
+        base: center('.accord.current .base-note'),
+        bottle: center('.flacon'),
+        text: center('.pyramid'),
+        controls: center('.controls'),
+      }
+    })
+  await settle()
+  const start = await measure()
+  await position(page, 0.4)
+  await expect.poll(async () => (await measure()).head).toBeLessThan(start.head - 8)
+  await settle()
+  const middle = await measure()
+  expect(middle.heart).toBeGreaterThan(start.heart + 4)
+  expect(middle.base).toBeLessThan(start.base - 6)
+  for (const key of ['bottle', 'text', 'controls'])
+    expect(Math.abs(middle[key] - start[key])).toBeLessThan(1)
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  await position(page, 0)
+  await expect.poll(async () => Math.abs((await measure()).head - start.head)).toBeLessThan(1)
+  await position(page, 0.39)
+  await expect.poll(async () => (await measure()).head).toBeLessThan(start.head - 6)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await settle()
+  await expect(stage).toHaveCSS('position', 'relative')
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  expect(Math.abs((await measure()).head - start.head)).toBeLessThan(1)
+})
+
+test('todas as cenas combinam as artes das notas com as cores das duas bordas', async ({ page }) => {
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  const palettes = new Set()
+  for (const [i, [id]] of chapters.entries()) {
+    await stage.locator('.scent-list button').nth(i).click()
+    await expect(stage.locator('.botanical.current')).toHaveAttribute('data-scent', id)
+    await expect(stage.locator('.accord.current')).toHaveAttribute('data-scent', id)
+    const state = await stage.evaluate((node) => {
+      const edge = (el, pseudo) => getComputedStyle(el, pseudo).backgroundColor
+      const notes = Array.from(node.querySelectorAll('.accord.current span'), (el) => {
+        const art = getComputedStyle(el, '::before')
+        return art.backgroundImage + ' ' + art.backgroundPosition
+      })
+      return {
+        notes,
+        tint: edge(node.querySelector('.backdrop')),
+        top: edge(node.parentElement, '::before'),
+        bottom: edge(node.parentElement, '::after'),
+        blend: edge(node.querySelector('.backdrop'), '::after'),
+      }
+    })
+    expect(state.notes).toHaveLength(3)
+    expect(new Set(state.notes).size).toBe(3)
+    for (const art of state.notes) expect(art).toMatch(/(acentos|acordes)\.webp/)
+    expect(state.top).toBe(state.blend)
+    expect(state.bottom).toBe(state.blend)
+    palettes.add(state.tint)
+  }
+  expect(palettes.size).toBe(chapters.length)
+  await page.locator('.skip-wheel').click()
+  await expect(page.locator('#sets-title')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('[data-kit=trio]')).toBeInViewport({ ratio: 1 })
+})
