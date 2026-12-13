@@ -668,26 +668,38 @@
 [data-scent='noir-velvet'] {
   --tint: #ae284a;
   --detail: 0 0;
+  --heart: 0 2.8%;
+  --base: 66.6667% 50%;
 }
 [data-scent='belle-ame'] {
   --tint: #ffc7bd;
   --detail: 50% 0;
+  --heart: 33.3333% 2.8%;
+  --base: 100% 50%;
 }
 [data-scent='libera'] {
   --tint: #bfb1dc;
   --detail: 100% 0;
+  --heart: 0 2.8%;
+  --base: 0 100%;
 }
 [data-scent='doux-pistacchio'] {
   --tint: #bbc995;
   --detail: 0 100%;
+  --heart: 100% 2.8%;
+  --base: 33.3333% 100%;
 }
 [data-scent='ambre-caramel'] {
   --tint: #dfa069;
   --detail: 50% 100%;
+  --heart: 0 50%;
+  --base: 66.6667% 100%;
 }
 [data-scent='sol-dore'] {
   --tint: #ffdc77;
   --detail: 100% 100%;
+  --heart: 33.3333% 50%;
+  --base: 100% 100%;
 }
 
 .wheel {
@@ -705,8 +717,7 @@
   cursor: grabbing;
 }
 .composition {
-  --depth-x: 0px;
-  --depth-y: 0px;
+  --pull: 0;
   position: relative;
   height: min(98%, 34vw, 510px);
   aspect-ratio: 1;
@@ -745,8 +756,8 @@
   top: 8%;
   left: -11%;
   background: url('/images/meia-lua.webp') center / contain no-repeat;
-  translate: var(--depth-x) var(--depth-y);
-  transition: translate 0.72s ease-out;
+  translate: calc(var(--depth-x) - var(--pull) * 5%) calc(var(--depth-y) + var(--drift) * 4%);
+  transition: translate 0.36s ease-out;
 }
 .ingredients {
   position: absolute;
@@ -755,8 +766,9 @@
   aspect-ratio: 1;
   right: -2%;
   z-index: 2;
-  translate: calc(-1 * var(--depth-x)) calc(-0.6 * var(--depth-y));
-  transition: translate 0.52s ease-out;
+  translate: calc(-0.8 * var(--depth-x) + var(--pull) * 11%)
+    calc(-0.6 * var(--depth-y) - var(--drift) * 3%);
+  transition: translate 0.24s ease-out;
 }
 .ingredients:before {
   height: 13%;
@@ -785,16 +797,91 @@
 .atomizer {
   display: none;
 }
-.accent {
+/* Os três planos seguem a pirâmide olfativa. O deslocamento contínuo
+   fica no elemento pai e a troca de ingrediente acontece no recorte. */
+.accords,
+.accord {
   position: absolute;
-  width: 21%;
+  inset: 0;
+  pointer-events: none;
+}
+.accord {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease,
+    visibility 0s 180ms;
+}
+.accord.current {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 300ms 65ms ease;
+}
+.accord span {
+  position: absolute;
   aspect-ratio: 1;
-  left: 7%;
-  top: 22%;
-  background: url('/images/acentos.webp') var(--detail) / 300% 200% no-repeat;
-  filter: drop-shadow(3px 6px 5px #43212e24);
-  translate: calc(1.6 * var(--depth-x)) calc(1.6 * var(--depth-y));
-  transition: translate 0.58s ease-out;
+  transition:
+    translate 155ms ease-out,
+    rotate 210ms ease-out;
+  rotate: calc(var(--turn) * var(--drift));
+}
+.accord span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/acordes.webp') var(--art, var(--detail)) / 400% 300% no-repeat;
+  filter: drop-shadow(3px 6px 5px #43212e2c);
+  transform: var(--origin);
+  transition: transform 250ms ease-in;
+}
+.accord.current span::before {
+  transform: none;
+  transition: transform var(--duration) var(--motion);
+}
+.accent {
+  --turn: -14deg;
+  --duration: 620ms;
+  --origin: translate(52%, 68%) rotate(-36deg) scale(0.65);
+  width: 22%;
+  left: 4%;
+  top: 16%;
+  translate: calc(1.2 * var(--depth-x) + var(--pull) * 46% - var(--drift) * 12%)
+    calc(var(--depth-y) - var(--drift) * 34%);
+}
+.accord .accent::before {
+  background-image: url('/images/acentos.webp');
+  background-size: 300% 200%;
+}
+/* Em Libéra, a lavanda abre a composição. Em Sol Doré, o pistache. */
+.accord[data-scent='libera'] .accent::before {
+  background-image: url('/images/acordes.webp');
+  background-size: 400% 300%;
+  background-position: 66.6667% 2.8%;
+}
+.accord[data-scent='sol-dore'] .accent::before {
+  background-position: 0 100%;
+}
+.heart {
+  --art: var(--heart);
+  --turn: 16deg;
+  --duration: 810ms;
+  --origin: translate(-38%, 61%) rotate(38deg) scale(0.74);
+  width: 21%;
+  right: 6%;
+  top: 9%;
+  translate: calc(-1 * var(--depth-x) - var(--pull) * 35% + var(--drift) * 10%)
+    calc(-1.1 * var(--depth-y) + var(--drift) * 20%);
+}
+.base-note {
+  --art: var(--base);
+  --turn: 10deg;
+  --duration: 950ms;
+  --origin: translate(36%, 38%) rotate(29deg) scale(0.78);
+  width: 19%;
+  left: 10%;
+  bottom: 7%;
+  translate: calc(-0.75 * var(--depth-x) + var(--pull) * 31% + var(--drift) * 12%)
+    calc(-0.8 * var(--depth-y) - var(--drift) * 28%);
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Limite a névoa ao cenário do frasco para preservar o contraste das notas. */
@@ -836,12 +923,41 @@
 }
 /* A meia-lua é opcional. A rolagem normal permanece livre. */
 #composicoes {
+  --mix: 440ms ease-in-out;
+  --edge: var(--cream);
   --pane: calc(100svh - var(--header) - var(--dock, 0px));
   --travel: clamp(280px, 45svh, 460px);
   height: calc(var(--pane) + 5 * var(--travel));
   position: relative;
 }
+/* As rampas começam e terminam na mesma cor que as seções vizinhas.
+   Quando Noir Velvet encontra o marfim, a diagonal repete a da capa. */
+#composicoes:has(.story[data-scent='noir-velvet']) {
+  --edge: #301522;
+}
+#composicoes::before,
+#composicoes::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: clamp(16px, 2.3vw, 36px);
+  background-color: var(--edge);
+  transition: background-color var(--mix);
+  pointer-events: none;
+}
+#composicoes::before {
+  bottom: calc(100% - 1px);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+#composicoes::after {
+  top: calc(100% - 1px);
+  z-index: 1;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
 .story {
+  --depth-x: 0px;
+  --depth-y: 0px;
+  --drift: 0;
   height: var(--pane);
   overflow: clip;
   position: sticky;
@@ -852,42 +968,121 @@
   --muted: #45272f;
   --rule: #642a3e40;
   color: var(--ink);
+  /* A tinta troca de uma vez no ponto médio da luz, sem passar por cinza. */
+  transition:
+    --ink var(--mix) allow-discrete,
+    --rose var(--mix) allow-discrete,
+    --action var(--mix) allow-discrete,
+    --contrast var(--mix) allow-discrete,
+    --rule var(--mix) allow-discrete,
+    --muted var(--mix) allow-discrete;
 }
-/* O último tom da cena desemboca na superfície que recebe os kits. */
-.story:not([data-scent='noir-velvet'])::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: auto 0 0;
-  height: 15%;
-  background: linear-gradient(transparent, var(--cream));
-  pointer-events: none;
-}
+/* Uma única fonte de luz percorre as seis cores. Inverter a rolagem
+   retoma a cor intermediária que já estava na tela. */
 .backdrop,
-.backdrop:before,
-.backdrop:after {
+.backdrop::before,
+.backdrop::after,
+.daylight,
+.twilight {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
   pointer-events: none;
 }
 .backdrop {
+  z-index: -1;
   isolation: isolate;
-  background: var(--tint);
+  overflow: clip;
+  background-color: var(--tint);
+  transition: background-color var(--mix);
 }
-.previous {
-  opacity: 0;
-}
-.backdrop:before {
-  background: url('/images/luz.webp') center center / 100% 100%;
+.backdrop::before {
+  inset: -4%;
+  background: url('/images/luz.webp') center / 100% 100%;
   mix-blend-mode: luminosity;
-  opacity: 0.73;
+  opacity: 0.76;
+  translate: calc(var(--depth-x) * -0.8) calc(var(--drift) * 2.5% - var(--depth-y));
+  transition:
+    opacity var(--mix),
+    translate 420ms ease-out;
 }
-.backdrop:after {
+.backdrop::after {
+  z-index: 2;
+  background-color: var(--edge);
+  mask-image: linear-gradient(black, transparent 12% 84%, black);
+  transition: background-color var(--mix);
+}
+.botanical {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 320ms ease-out,
+    visibility 0s 320ms;
+  mask-image: linear-gradient(transparent 6%, black 20% 72%, transparent 89%);
+}
+.botanical.current {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 560ms ease-out;
+}
+.botanical::before,
+.botanical::after {
+  content: '';
+  position: absolute;
+  aspect-ratio: 1;
+  background: url('/images/botanica.webp') var(--detail) / 300% 200% no-repeat;
+  transition: translate 240ms ease-out;
+}
+.botanical::before {
+  width: min(29vw, 51svh);
+  bottom: -2%;
+  left: -10%;
+  filter: blur(3px);
+  opacity: 0.76;
+  mask-image: radial-gradient(ellipse 57% 37% at 43% 67%, black 32%, transparent);
+  translate: calc(var(--depth-x) * -1.8) calc(var(--drift) * -8% - var(--depth-y));
+}
+.botanical::after {
+  width: min(26vw, 42svh);
+  right: -13%;
+  top: -13%;
+  rotate: 166deg;
+  filter: blur(3px);
+  opacity: 0.65;
+  mask-image: radial-gradient(ellipse 48% 32% at 45% 23%, black 36%, transparent);
+  translate: calc(var(--depth-x) * 1.6) calc(var(--drift) * 11% + var(--depth-y));
+}
+/* Mantém a área da pirâmide e das ações livre em telas horizontais. */
+@media (min-width: 701px) and (max-height: 780px) {
+  .botanical.current {
+    opacity: 0.44;
+  }
+}
+.botanical:not(.current)::before,
+.botanical:not(.current)::after,
+.accord:not(.current) span {
+  translate: none;
+}
+.accord:not(.current) span {
+  rotate: none;
+}
+.daylight,
+.twilight {
+  transition: opacity var(--mix);
+}
+.daylight {
   background:
-    linear-gradient(0deg, #fffbf7b8, transparent 22%, transparent 76%, #fffbf75c),
+    linear-gradient(0deg, #fffbf799, transparent 24%, transparent 78%, #fffbf73d),
     linear-gradient(90deg, #fff7ed70 10%, transparent 44% 56%, #fff7ed70 90%);
+}
+.twilight {
+  opacity: 0;
+  background:
+    linear-gradient(90deg, #1a0a19ce 12%, transparent 50%, #1a0a19ce 88%),
+    linear-gradient(0deg, #190b19c7, transparent 35%, transparent 75%, #190b19bf);
 }
 :is([data-theme='dark'] .story, .story[data-scent='noir-velvet']) {
   --ink: #fff7f3;
@@ -900,13 +1095,14 @@
 :is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) {
   background-color: color-mix(in srgb, var(--tint) 53%, #190f17);
 }
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):before {
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet'])::before {
   opacity: 0.31;
 }
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):after {
-  background:
-    linear-gradient(90deg, #1a0a19ce 12%, transparent 50%, #1a0a19ce 88%),
-    linear-gradient(0deg, #190b19c7, transparent 35%, transparent 75%, #190b19bf);
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) .daylight {
+  opacity: 0;
+}
+:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) .twilight {
+  opacity: 1;
 }
 .story-frame {
   display: grid;
@@ -1178,16 +1374,45 @@
   .composition {
     height: min(96%, 75vw);
   }
+  .accent {
+    width: 25%;
+    left: -1%;
+  }
+  .heart {
+    width: 24%;
+    right: 4%;
+  }
+  .base-note {
+    width: 22%;
+    left: 6%;
+  }
   .backdrop:before {
     background-size: auto 65%;
     background-position: 40% 10%;
     background-repeat: no-repeat;
     mask-image: linear-gradient(transparent, black 20% 55%, transparent 68%);
   }
-  .backdrop:after {
+  .botanical {
+    mask-image: linear-gradient(transparent 18%, black 32% 42%, transparent 53%);
+  }
+  .botanical::before {
+    width: min(52vw, 30svh);
+    bottom: 40%;
+    left: max(-27vw, -15svh);
+    opacity: 0.72;
+    filter: blur(2px);
+  }
+  .botanical::after {
+    width: min(46vw, 24svh);
+    top: 10%;
+    right: max(-24vw, -12svh);
+    opacity: 0.54;
+    filter: blur(2px);
+  }
+  .daylight {
     background: linear-gradient(0deg, #fffbf7ee 5%, #fffaf2b0 29%, transparent 52% 68%, #fffbf7ca 100%);
   }
-  :is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']):after {
+  .twilight {
     background: linear-gradient(0deg, #170613cc 24%, transparent 52% 68%, #170613dd);
   }
   .pyramid {

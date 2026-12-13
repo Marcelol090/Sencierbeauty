@@ -561,7 +561,14 @@ test('o link de composições abre as seis cenas sem baixar a névoa com movimen
   const assets = () =>
     page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
   const before = await assets()
-  for (const file of ['luz.webp', 'acentos.webp', 'meia-lua.webp', 'nevoa.webp'])
+  for (const file of [
+    'luz.webp',
+    'acentos.webp',
+    'acordes.webp',
+    'botanica.webp',
+    'meia-lua.webp',
+    'nevoa.webp',
+  ])
     expect(before).not.toContain(file)
   await page.goto('/#composicoes')
   const stage = page.locator('.story')
@@ -664,4 +671,86 @@ test('a foto de aplicação liga a história da marca às dúvidas e ao retorno 
   await expect(page.locator('#shop-title')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.product:visible')).toHaveCount(4)
   await expect(page.locator('#composicoes')).toBeHidden()
+})
+
+test('o parallax move cada plano de notas e mantém frasco, texto e controles estáveis', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  const accord = stage.locator('.accord.current')
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  const settle = () =>
+    expect.poll(() => stage.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0)
+  const measure = () =>
+    stage.evaluate((node) => {
+      const center = (selector) => {
+        const rect = node.querySelector(selector).getBoundingClientRect()
+        return rect.top + rect.height / 2
+      }
+      return {
+        head: center('.accord.current .accent'),
+        heart: center('.accord.current .heart'),
+        base: center('.accord.current .base-note'),
+        bottle: center('.flacon'),
+        text: center('.pyramid'),
+        controls: center('.controls'),
+      }
+    })
+  await settle()
+  const start = await measure()
+  await position(page, 0.4)
+  await expect.poll(async () => (await measure()).head).toBeLessThan(start.head - 8)
+  await settle()
+  const middle = await measure()
+  expect(middle.heart).toBeGreaterThan(start.heart + 4)
+  expect(middle.base).toBeLessThan(start.base - 6)
+  for (const key of ['bottle', 'text', 'controls'])
+    expect(Math.abs(middle[key] - start[key])).toBeLessThan(1)
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  await position(page, 0)
+  await expect.poll(async () => Math.abs((await measure()).head - start.head)).toBeLessThan(1)
+  await position(page, 0.39)
+  await expect.poll(async () => (await measure()).head).toBeLessThan(start.head - 6)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await settle()
+  await expect(stage).toHaveCSS('position', 'relative')
+  await expect(accord).toHaveAttribute('data-scent', 'noir-velvet')
+  expect(Math.abs((await measure()).head - start.head)).toBeLessThan(1)
+})
+
+test('todas as cenas combinam as artes das notas com as cores das duas bordas', async ({ page }) => {
+  await page.goto('/#composicoes')
+  const stage = page.locator('.story')
+  const palettes = new Set()
+  for (const [i, [id]] of chapters.entries()) {
+    await stage.locator('.scent-list button').nth(i).click()
+    await expect(stage.locator('.botanical.current')).toHaveAttribute('data-scent', id)
+    await expect(stage.locator('.accord.current')).toHaveAttribute('data-scent', id)
+    const state = await stage.evaluate((node) => {
+      const edge = (el, pseudo) => getComputedStyle(el, pseudo).backgroundColor
+      const notes = Array.from(node.querySelectorAll('.accord.current span'), (el) => {
+        const art = getComputedStyle(el, '::before')
+        return art.backgroundImage + ' ' + art.backgroundPosition
+      })
+      return {
+        notes,
+        tint: edge(node.querySelector('.backdrop')),
+        top: edge(node.parentElement, '::before'),
+        bottom: edge(node.parentElement, '::after'),
+        blend: edge(node.querySelector('.backdrop'), '::after'),
+      }
+    })
+    expect(state.notes).toHaveLength(3)
+    expect(new Set(state.notes).size).toBe(3)
+    for (const art of state.notes) expect(art).toMatch(/(acentos|acordes)\.webp/)
+    expect(state.top).toBe(state.blend)
+    expect(state.bottom).toBe(state.blend)
+    palettes.add(state.tint)
+  }
+  expect(palettes.size).toBe(chapters.length)
+  await page.locator('.skip-wheel').click()
+  await expect(page.locator('#sets-title')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('[data-kit=trio]')).toBeInViewport({ ratio: 1 })
 })

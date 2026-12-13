@@ -50,9 +50,15 @@ A leitura de [Motion in UX Design, do estúdio Tubik](https://tubikstudio.com/bl
 
 - Na abertura, um único recuo de câmera revela o cetim. Ao rolar, as cartas de íris, lavanda e pistache se abrem em leque. O navegador controla o progresso do leque. Sem suporte à linha do tempo da rolagem, as cartas já ficam abertas.
 - O caminho `#composicoes` abre diretamente a meia-lua. A página inicial mantém a experiência fechada. As miniaturas reutilizam as artes dos frascos e os ingredientes vêm das composições do catálogo.
-- A troca de cor leva 380 ms. Os rótulos se alternam em 415 ms, com o borrifador alinhado. A névoa usa quatro quadros combinados em 880 ms. O gesto de arrastar move os frascos sobre um arco. A seleção direta pula os intermediários. As setas do 360° interpolam o ângulo em 270 ms e o controle manual pode interromper o giro.
+- A troca de cor leva 440 ms. Os rótulos se alternam em 415 ms, com o borrifador alinhado. A névoa usa quatro quadros combinados em 880 ms. O gesto de arrastar move os frascos sobre um arco. A seleção direta pula os intermediários. As setas do 360° interpolam o ângulo em 270 ms e o controle manual pode interromper o giro.
 - O fundo de estúdio, o arco de líquido, os seis detalhes de ingredientes e os quatro quadros de névoa são artes digitais geradas para esta revisão. As ilustrações ajudam a reconhecer as fragrâncias. A lista de notas vem de `src/catalog.js`.
-- As quatro imagens novas são solicitadas quando a seção é aberta. Com movimento reduzido, a folha de quadros da névoa fica fora do carregamento e o giro responde imediatamente. Os preços e controles da ficha ficam disponíveis independentemente da animação.
+- O navegador carrega as imagens da meia-lua quando a seção é aberta. Com movimento reduzido, a folha de quadros da névoa fica fora do carregamento e o giro responde imediatamente. Os preços e controles da ficha ficam disponíveis independentemente da animação.
+
+### Parallax das notas
+
+Cada fragrância tem três planos em torno do frasco. Em Libéra, por exemplo, a lavanda acompanha a saída, o jasmim representa o coração e o âmbar aparece no fundo. Os ingredientes se deslocam em ritmos diferentes com a rolagem, o ponteiro ou o arraste. O texto e os controles permanecem no lugar. Com a preferência por movimento reduzido, a composição fica estática e as seis opções continuam acessíveis.
+
+As ilustrações geradas para as notas e as laterais da cena ficam em duas folhas de imagens, `acordes.webp` e `botanica.webp`. A mesma mistura de cores acompanha a cena e as bordas que a ligam ao convite e aos kits. Isso mantém o fundo contínuo mesmo quando a pessoa inverte o sentido da rolagem.
 
 ### Da capa ao ritual
 
