@@ -55,15 +55,6 @@
 .copy {
   grid-column: 1/7;
 }
-.copy .eyebrow {
-  font-size: 12px;
-  font-weight: 550;
-  gap: 14px;
-  letter-spacing: 0.17em;
-}
-.copy .eyebrow:before {
-  width: 40px;
-}
 .copy h1 {
   font-variation-settings: 'opsz' 14;
   font-size: clamp(74px, 8.4vw, 144px);
@@ -71,7 +62,7 @@
   font-weight: 400;
   letter-spacing: -0.054em;
   line-height: 1.1;
-  margin: 20px 0 24px -0.035em;
+  margin: 0 0 24px -0.035em;
 }
 .copy h1 em {
   font-weight: 400;
@@ -118,21 +109,20 @@
   line-height: 1.14;
   letter-spacing: -0.04em;
 }
-.finder {
+.choices {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 32px);
   justify-self: end;
   color: var(--rose);
-  gap: 8px;
+  white-space: nowrap;
+}
+.choices button {
   text-decoration-thickness: 1px;
   text-underline-offset: 6px;
 }
-.finder svg {
-  transition: transform var(--quick) var(--motion);
-}
-.finder:hover {
+.choices button:hover {
   color: var(--ink);
-}
-.finder:hover svg {
-  transform: translate(2px, -2px);
 }
 .filters {
   display: flex;
@@ -182,25 +172,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.photo {
-  position: relative;
-  overflow: hidden;
-  background: var(--soft);
-  border-radius: var(--radius);
-  aspect-ratio: 7 / 8;
-}
-.photo a,
-.photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.photo img {
-  transition: transform 0.55s var(--motion);
-}
-.photo a:focus-visible {
-  outline-offset: -4px;
 }
 .product-meta {
   margin-top: 16px;
@@ -276,12 +247,12 @@
   font-size: clamp(34px, 3.25vw, 56px);
   line-height: 1.16;
   letter-spacing: -0.045em;
-  margin: 20px 0;
+  margin: 0 0 20px;
 }
 .invitation h3 em {
   color: var(--rose);
 }
-.invitation p:not(.eyebrow) {
+.invitation p {
   color: var(--muted);
   line-height: 1.55;
   max-width: 342px;
@@ -318,10 +289,8 @@
   inset: 4% 6%;
   border: 1px solid #af8c6d66;
 }
-.sample img {
-  height: auto;
-  width: 92%;
-  filter: drop-shadow(1px 4px 3px #6428111c);
+.sample .etching {
+  width: 84%;
 }
 .sample em {
   font: italic 450 min(6.2cqw, 5cqh)/1.3 var(--display);
@@ -370,11 +339,7 @@
   .products[data-count='2'] .herbarium {
     margin: 0;
   }
-  .products[data-count='2'] .invitation .eyebrow {
-    justify-content: center;
-  }
-  .products[data-count='2'] .invitation .eyebrow:before,
-  .products[data-count='2'] .invitation p:not(.eyebrow) {
+  .products[data-count='2'] .invitation p {
     display: none;
   }
   .products[data-count='2'] .invitation h3 {
@@ -405,9 +370,6 @@
   }
   .copy .intro {
     max-width: 36vw;
-  }
-  .invitation .eyebrow:before {
-    display: none;
   }
   .price {
     gap: 8px;
@@ -493,17 +455,9 @@
     min-height: 0;
     padding-block: 19px 28px;
   }
-  .copy .eyebrow {
-    justify-content: center;
-    font-size: 10.5px;
-    letter-spacing: 0.17em;
-  }
-  .copy .eyebrow:before {
-    display: none;
-  }
   .copy h1 {
     font-size: clamp(52px, 16vw, 76px);
-    margin: 12px auto 14px;
+    margin: 6px auto 14px;
     line-height: 1.05;
   }
   .copy .intro {
@@ -531,13 +485,9 @@
     font-size: clamp(30px, 8.72vw, 42px);
     letter-spacing: -0.04em;
   }
-  .finder {
+  .choices button {
     font-size: 14px;
     gap: 4px;
-  }
-  .finder svg {
-    width: 16px;
-    height: 16px;
   }
   .filters {
     justify-content: space-between;
@@ -550,13 +500,6 @@
   .products {
     row-gap: 32px;
     --card-min: 156px;
-  }
-  .photo {
-    aspect-ratio: 4/5;
-  }
-  .photo .save {
-    right: 0;
-    top: 0;
   }
   .save svg {
     width: 20px;
@@ -600,14 +543,10 @@
   }
   .invitation h3 {
     font-size: clamp(28px, 8vw, 36px);
-    margin: 14px 0;
+    margin: 0 0 12px;
     line-height: 1.12;
   }
-  .invitation .eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.11em;
-  }
-  .invitation p:not(.eyebrow) {
+  .invitation p {
     display: none;
   }
   .herbarium {
@@ -620,7 +559,7 @@
   .sample em {
     font-size: 13px;
   }
-  .sample img {
+  .sample .etching {
     width: 80%;
   }
   #toggle-wheel {
@@ -648,10 +587,7 @@
   }
 }
 @media (max-width: 359px) {
-  .finder svg {
-    display: none;
-  }
-  .finder {
+  .choices button {
     font-size: 13px;
   }
   .invitation {
@@ -927,7 +863,6 @@
   --edge: var(--cream);
   --pane: calc(100svh - var(--header) - var(--dock, 0px));
   --travel: clamp(280px, 45svh, 460px);
-  height: calc(var(--pane) + 5 * var(--travel));
   position: relative;
 }
 /* As rampas começam e terminam na mesma cor que as seções vizinhas.
@@ -958,10 +893,9 @@
   --depth-x: 0px;
   --depth-y: 0px;
   --drift: 0;
-  height: var(--pane);
+  height: max(630px, var(--pane));
   overflow: clip;
-  position: sticky;
-  top: var(--header);
+  position: relative;
   isolation: isolate;
   --ink: #321724;
   --rose: #652138;
@@ -1492,16 +1426,15 @@
     gap: 5px;
   }
 }
-@media (prefers-reduced-motion: reduce),
-  (max-height: 680px),
-  (max-width: 940px) and (max-height: 760px) and (min-width: 701px) {
-  #composicoes {
-    height: auto;
+/* A opção estática é o padrão. A altura extra só existe durante o percurso. */
+@media (height > 680px) and ((width <= 700px) or (width > 940px) or (height > 760px)) {
+  #composicoes[data-scroll] {
+    height: calc(var(--pane) + 5 * var(--travel));
   }
-  .story {
-    height: max(630px, var(--pane));
-    position: relative;
-    top: auto;
+  #composicoes[data-scroll] .story {
+    height: var(--pane);
+    position: sticky;
+    top: var(--header);
   }
 }
 @media (max-width: 700px) and (max-height: 680px) {
@@ -1510,34 +1443,6 @@
   }
 }
 
-.peek {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .peek {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    bottom: 16px;
-    left: 16px;
-    padding: 10px 16px;
-    font-size: 14px;
-    background: var(--cream);
-    color: var(--ink);
-    border-radius: var(--radius);
-    pointer-events: none;
-    opacity: 0;
-  }
-  .peek svg {
-    width: 16px;
-    height: 16px;
-  }
-  .photo a:is(:hover, :focus-visible) .peek {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .hero-photo {
     transform-origin: 74% 48%;
@@ -1547,12 +1452,6 @@
     from {
       scale: 1.055;
     }
-  }
-  .peek {
-    transform: translateY(6px);
-    transition:
-      opacity var(--quick) ease,
-      transform var(--reveal) var(--motion);
   }
   #collection-menu:not([hidden]) {
     animation: menu-in var(--quick) var(--motion);
@@ -1653,12 +1552,11 @@
     .hero {
       view-timeline-name: --cover;
     }
-    .photo,
     .kit-picture,
     .ritual {
       view-timeline-name: --frame;
     }
-    :is(.photo, .kit-picture, .ritual) img {
+    :is(.kit-picture, .ritual) img {
       animation: frame linear both;
       animation-timeline: --frame;
       animation-range: entry 0% entry 82%;
@@ -1710,11 +1608,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo a:hover img,
   .btn:active:not(:disabled),
   .save:hover svg,
-  .btn:hover svg,
-  .finder:hover svg {
+  .btn:hover svg {
     transform: none;
   }
 }

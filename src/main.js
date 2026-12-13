@@ -3,13 +3,11 @@ import {
   Heart,
   Menu,
   ArrowRight,
-  ArrowUpRight,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
   Search,
   ShoppingBag,
-  Sparkles,
   Truck,
   ChevronDown,
   ChevronRight,
@@ -25,6 +23,7 @@ import {
   LayoutGrid,
 } from 'lucide'
 import { startExperience } from './experience.js'
+import { preparePortraits } from './portraits.js'
 import { reduced, transitionIn, reflow } from './motion.js'
 import wordmark from './wordmark.svg?raw'
 import {
@@ -39,19 +38,18 @@ import {
   questions,
   match,
 } from './catalog.js'
+import { phases, plantIndex, bindSearch, comparisonTable, renderComparison } from './discovery.js'
 import { drawBottle3D } from './bottle.js'
 
 const icons = {
   Heart,
   Menu,
   ArrowRight,
-  ArrowUpRight,
   ArrowLeft,
   ArrowUp,
   ArrowDown,
   Search,
   ShoppingBag,
-  Sparkles,
   Truck,
   ChevronDown,
   ChevronRight,
@@ -139,7 +137,13 @@ function card(p) {
   const url = '#produto/' + p.id
   return `<article class="product" data-family="${[...new Set(profiles)].join(' ')}" aria-labelledby="name-${p.id}">
     <div class="photo">
-      <a href="${url}" data-product="${p.id}" aria-label="Ver ${p.name}">${img(p)}<span class="peek" aria-hidden="true">Ver detalhes ${icon('ArrowUpRight')}</span></a>${favorite(p)}
+      <a class="portrait" href="${url}" data-product="${p.id}" data-scent="${p.id}" aria-label="Ver ${p.name}">
+        <span class="arch" aria-hidden="true"></span>
+        <span class="vial"><img src="./images/frasco-${p.id}.webp" alt="" width="246" height="832" loading="lazy" draggable="false"></span>
+        <span class="note opening" aria-hidden="true"></span>
+        <span class="note blossom" aria-hidden="true"></span>
+        <span class="note trail" aria-hidden="true"></span>
+      </a>${favorite(p)}
     </div>
     <div class="product-meta">
       <h3 id="name-${p.id}"><a href="${url}" data-product="${p.id}">${p.name}</a></h3>
@@ -198,6 +202,7 @@ menu.innerHTML =
     (p) => `<button data-product="${p.id}">${p.name}<small>${p.family}</small></button>`,
   ).join('')
 $('#products').innerHTML = PRODUCTS.map(card).join('')
+preparePortraits($$('.portrait'))
 $('#sets').innerHTML = KITS.map(kitCard).join('')
 theme(storage.read('dark', false))
 sync()
@@ -226,7 +231,7 @@ function navMenu() {
     <a href="#meia-lua">Meia-lua ${icon('ArrowRight')}</a>
     <a href="#kits">Kits ${icon('ArrowRight')}</a>
     <a href="#essencia">A Senciér ${icon('ArrowRight')}</a>
-    <button data-open="quiz">Me ajude a escolher ${icon('Sparkles')}</button>
+    <button data-open="quiz">Me ajude a escolher ${icon('ChevronRight')}</button>
     <button data-open="search">Buscar ${icon('Search')}</button>
     <button data-open="saved">Favoritos ${icon('Heart')}</button>
   </nav><button class="theme"></button>`,
@@ -234,70 +239,76 @@ function navMenu() {
   theme(document.documentElement.dataset.theme === 'dark')
 }
 
-function result(p) {
+function result(p, description = `<small>${p.profile}</small>`) {
   return `<div class="result"><button data-product="${p.id}">
-    ${img(p)}<span>${p.name}<small>${p.profile}</small><small>${VOLUMES[200].label} · ${price(200)}</small></span>
+    ${img(p)}<span>${p.name}${description}<small>${VOLUMES[200].label} · ${price(200)}</small></span>
   </button>${favorite(p)}</div>`
 }
 function favorites() {
+  const items = [...saved].map((id) => result(product(id))).join('')
+  const compareButton =
+    saved.size > 1 ? '<button class="text-link" data-open="compare">Comparar favoritos</button>' : ''
   show(
     'saved',
     heading('Favoritos') +
-      (saved.size
-        ? `<div class="results">${PRODUCTS.filter((p) => saved.has(p.id))
-            .map(result)
-            .join('')}</div>`
+      (items
+        ? `<div class="results">${items}${compareButton}</div>`
         : `<div class="empty">${icon('Heart')}<p>Toque no coração de uma fragrância para guardá-la aqui.</p>${seeAll}</div>`),
   )
 }
-function search() {
+function search(query = '') {
   show(
     'search',
     `${heading('Buscar')}<label class="searchfield">${icon('Search')}
     <input type="search" id="query" placeholder="Fragrância ou nota olfativa" aria-label="Buscar por fragrância ou nota" autocomplete="off">
-    </label><div class="results" aria-live="polite"></div>`,
-    '#query',
+    </label>${plantIndex}<div class="results" aria-live="polite"></div>`,
+    // No celular, o teclado só abre quando a pessoa escolhe digitar.
+    mobile.matches || query ? '[data-close]' : '#query',
   )
-  const normalize = (s) =>
-    s
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim()
-  const update = () => {
-    const query = normalize($('#query').value)
-    const list = PRODUCTS.filter((p) =>
-      normalize(
-        [
-          p.name,
-          p.inspiration,
-          p.family,
-          p.profile,
-          p.desc,
-          p.family.includes('Gourmand') ? 'doces' : '',
-          ...Object.values(p.notes),
-          'body splash',
-        ].join(' '),
-      ).includes(query),
-    )
-    $('.results', panel).innerHTML =
-      list.map(result).join('') ||
-      '<p>Nenhuma fragrância encontrada. Experimente “lavanda” ou “baunilha”.</p>'
-  }
-  $('#query').addEventListener('input', update)
-  update()
+  bindSearch(panel, result, query)
 }
+
+let pair = []
+let comparisonSource
+function compare() {
+  const fromSaved = panel.open && panel.dataset.view === 'saved'
+  const source = fromSaved
+    ? 'saved:' + [...saved].join(',')
+    : $('[data-filter][aria-pressed=true]').dataset.filter
+  if (source !== comparisonSource) {
+    const candidates = fromSaved
+      ? [...saved].map(product)
+      : $$('.product:not([hidden]) .portrait').map((link) => product(link.dataset.product))
+    // Quando só há uma noturna, o outro seletor ainda precisa de uma opção distinta.
+    pair = [...new Set([...candidates, ...PRODUCTS])].slice(0, 2)
+    comparisonSource = source
+  }
+  showComparison()
+}
+function showComparison() {
+  show('compare', heading('Comparar notas') + comparisonTable(icon('ChevronDown')))
+  renderComparison(panel, pair)
+  $$('.comparison select', panel).forEach((select, i) => {
+    select.onchange = () => {
+      pair[i] = product(select.value)
+      renderComparison(panel, pair)
+    }
+  })
+}
+const backLabels = { compare: 'Comparação', search: 'Busca', saved: 'Favoritos' }
 
 function productPanel(id) {
   selected = product(id)
   const p = selected
   volume = 200
   angle = 0
+  const back = backLabels[productOrigin?.view]
   show(
     'product',
     `${closeButton}<div class="detail">
     <div class="preview">
       ${img(p)}
+      ${back ? `<button class="return-to" data-return>${icon('ArrowLeft')}${back}</button>` : ''}
       <small class="photo-caption" hidden>Foto de 200 mL</small>
       <div class="model" hidden>
         <canvas aria-label="Ilustração giratória de ${p.name}"></canvas>
@@ -314,7 +325,9 @@ function productPanel(id) {
       <p class="eyebrow">${p.family}</p>
       <div class="detail-title"><h2 id="panel-title">${p.name}</h2>${favorite(p)}</div>
       <p>${p.desc}</p>
-      <dl>${['Saída', 'Coração', 'Fundo'].map((name, i) => `<div><dt>${name}</dt><dd>${Object.values(p.notes)[i]}</dd></div>`).join('')}</dl>
+      <dl>${Object.entries(phases)
+        .map(([key, name]) => `<div><dt>${name}</dt><dd>${p.notes[key]}</dd></div>`)
+        .join('')}</dl>
       <div class="sizes" role="group" aria-label="Volume">
         ${[200, 30, 15].map((v) => `<button data-volume="${v}" aria-pressed="${v === volume}">${VOLUMES[v].label}</button>`).join('')}
       </div>
@@ -336,7 +349,7 @@ function productPanel(id) {
     toggle.setAttribute('aria-pressed', !model.hidden)
     toggle.innerHTML = icon('Rotate3d') + (model.hidden ? ' Ver em 360°' : ' Ver foto')
     if (!model.hidden && !texture) {
-      // A arte do frasco é carregada só ao pedir o giro, sem depender da meia-lua.
+      // O giro reutiliza o recorte da vitrine e independe da meia-lua.
       texture = new Image()
       texture.onload = () => {
         if (canvas.isConnected) rotate(angle)
@@ -482,6 +495,7 @@ function bag(restoreFocus) {
 const views = {
   menu: navMenu,
   search,
+  compare,
   saved: favorites,
   quiz: () => {
     answers = []
@@ -505,10 +519,19 @@ document.addEventListener('click', (event) => {
     dropdown(false)
     trigger.focus({ preventScroll: true })
   }
+  if ('return' in data) return leaveProduct()
   if (data.product) {
     if (target.matches('a') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return
     event.preventDefault()
-    productOrigin = { url: location.href, top: scrollY, control: document.activeElement }
+    productOrigin = {
+      url: location.href,
+      top: scrollY,
+      control: document.activeElement,
+      view: panel.open ? panel.dataset.view : null,
+      id: data.product,
+      query: $('#query', panel)?.value,
+      scroll: panel.scrollTop,
+    }
     history.pushState({ fromShop: true }, '', '#produto/' + data.product)
     return productPanel(data.product)
   }
@@ -595,7 +618,20 @@ function leaveProduct() {
 function restoreProduct() {
   const p = product(location.hash.match(/^#produto\/([a-z-]+)$/)?.[1])
   if (p) return productPanel(p.id)
-  if (panel.dataset.view === 'product') panel.close()
+  if (panel.dataset.view === 'product' && panel.open) {
+    const origin = productOrigin
+    if (origin?.url === location.href && backLabels[origin.view]) {
+      if (origin.view === 'compare') showComparison()
+      if (origin.view === 'search') search(origin.query)
+      if (origin.view === 'saved') favorites()
+      panel.scrollTop = origin.scroll
+      $(`[data-product="${origin.id}"]`, panel)?.focus({ preventScroll: true })
+    } else {
+      // O histórico já voltou. O evento close pode chegar depois do próximo Avançar.
+      panel.close()
+      delete panel.dataset.view
+    }
+  }
   // Ao voltar para uma âncora, o navegador pode focar o início da seção.
   // Retome o cartão ou menu de origem sem tirar o foco de uma sacola aberta.
   if (productOrigin?.url === location.href) {
@@ -607,7 +643,7 @@ function restoreProduct() {
   productOrigin = null
 }
 panel.addEventListener('close', () => {
-  if (panel.dataset.view === 'product') leaveProduct()
+  if (!panel.open && panel.dataset.view === 'product') leaveProduct()
 })
 window.addEventListener('hashchange', restoreProduct)
 restoreProduct()
