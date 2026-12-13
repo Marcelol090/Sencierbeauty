@@ -25,6 +25,7 @@ import {
   LayoutGrid,
 } from 'lucide'
 import { startExperience } from './experience.js'
+import { preparePortraits } from './portraits.js'
 import { reduced, transitionIn, reflow } from './motion.js'
 import wordmark from './wordmark.svg?raw'
 import {
@@ -139,7 +140,13 @@ function card(p) {
   const url = '#produto/' + p.id
   return `<article class="product" data-family="${[...new Set(profiles)].join(' ')}" aria-labelledby="name-${p.id}">
     <div class="photo">
-      <a href="${url}" data-product="${p.id}" aria-label="Ver ${p.name}">${img(p)}<span class="peek" aria-hidden="true">Ver detalhes ${icon('ArrowUpRight')}</span></a>${favorite(p)}
+      <a class="portrait" href="${url}" data-product="${p.id}" data-scent="${p.id}" aria-label="Ver ${p.name}">
+        <span class="arch" aria-hidden="true"></span>
+        <span class="vial"><img src="./images/frasco-${p.id}.webp" alt="" width="246" height="832" loading="lazy" draggable="false"></span>
+        <span class="note opening" aria-hidden="true"></span>
+        <span class="note blossom" aria-hidden="true"></span>
+        <span class="note trail" aria-hidden="true"></span>
+      </a>${favorite(p)}
     </div>
     <div class="product-meta">
       <h3 id="name-${p.id}"><a href="${url}" data-product="${p.id}">${p.name}</a></h3>
@@ -198,6 +205,7 @@ menu.innerHTML =
     (p) => `<button data-product="${p.id}">${p.name}<small>${p.family}</small></button>`,
   ).join('')
 $('#products').innerHTML = PRODUCTS.map(card).join('')
+preparePortraits($$('.portrait'))
 $('#sets').innerHTML = KITS.map(kitCard).join('')
 theme(storage.read('dark', false))
 sync()
@@ -336,7 +344,7 @@ function productPanel(id) {
     toggle.setAttribute('aria-pressed', !model.hidden)
     toggle.innerHTML = icon('Rotate3d') + (model.hidden ? ' Ver em 360°' : ' Ver foto')
     if (!model.hidden && !texture) {
-      // A arte do frasco é carregada só ao pedir o giro, sem depender da meia-lua.
+      // O giro reutiliza o recorte da vitrine e independe da meia-lua.
       texture = new Image()
       texture.onload = () => {
         if (canvas.isConnected) rotate(angle)

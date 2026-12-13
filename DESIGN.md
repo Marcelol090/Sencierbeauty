@@ -1,12 +1,12 @@
 # Senciér Beauty · Direção de arte e interação
 
-Revisão de 12 de dezembro de 2026 para a loja de body splashes. O ponto de partida foi a vitrine existente, o Guia Oficial de Design e o protótipo da marca. A primeira tarefa de quem chega é encontrar um perfil de perfume e comparar preços. O conteúdo editorial dá contexto à escolha.
+Revisão de 13 de dezembro de 2026 para a loja de body splashes. O ponto de partida foi a vitrine existente, o Guia Oficial de Design e o protótipo da marca. A primeira tarefa de quem chega é encontrar um perfil de perfume e comparar preços. O conteúdo editorial dá contexto à escolha.
 
 ## Hierarquia e direção de arte
 
 A capa apresenta Belle Âme em uma única cena de cetim e íris. O frasco diagonal ocupa o lado direito da imagem no desktop. No celular, a imagem vem antes do título, e “Ver fragrâncias” leva diretamente aos produtos. A imagem de aplicação aparece perto das orientações de uso. As duas imagens têm funções diferentes, apresentar o frasco e mostrar a escala na mão.
 
-A abertura usa a nova composição digital `public/images/belle-ame-cetim.webp`, criada com as referências de embalagem do projeto. Ela é uma ilustração de campanha. A vitrine reutiliza as quatro artes de produto e o 360° usa os recortes do catálogo. As artes de terceiros consultadas serviram apenas para pesquisa.
+A abertura usa a nova composição digital `public/images/belle-ame-cetim.webp`, criada com as referências de embalagem do projeto. Ela é uma ilustração de campanha. A vitrine e o 360° compartilham os recortes do catálogo. As quatro fotos originais continuam na ficha de cada produto. As artes de terceiros consultadas serviram apenas para pesquisa.
 
 - Na [categoria Body Mist da PHLUR](https://phlur.com/collections/body-mist), a captura de desktop mostrou frascos em fundos claros, volumes e ações alinhadas, com quatro produtos por linha. Adotamos a escala consistente, com três colunas para acomodar os perfis em português.
 - Na [perfumaria Diptyque](https://www.diptyqueparis.com/en_us/l/fragrances.html), a captura mostrou fotografias de contexto, blocos de texto e séries de produtos. A Senciér alterna a escala entre capa, catálogo e ritual. As duas páginas foram inspecionadas visualmente usando capturas de 1440 px no Firecrawl. Essa observação não mede conversão nem descreve o comportamento móvel dessas lojas.
@@ -42,6 +42,23 @@ A pesquisa [All the Feels, Adobe, 2026](https://www.adobe.com/express/learn/blog
 - Em [Designing Interface Animation](https://rosenfeldmedia.com/books/designing-interface-animation/) e no [trecho publicado em A List Apart](https://alistapart.com/article/designing-interface-animation/), Val Head relaciona movimento, orientação e marca. Os tempos escolhidos também consideram a [prática de Emil Kowalski](https://emilkowal.ski/ui/great-animations), o [guia de scroll do Chrome](https://developer.chrome.com/docs/css-ui/scroll-driven-animations) e o [critério 2.3.3 do W3C](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
 - Discussões sobre [conteúdo que demora a aparecer](https://www.reddit.com/r/web_design/comments/odwxj0/anyone_else_sick_of_fade_in_content_on_scroll/) e [perda de controle do scroll](https://www.reddit.com/r/web_design/comments/6fngzw/horrible_scroll_hijacking_by_apple/) foram consultadas pelos trechos públicos indexados. São opiniões de participantes. Para a Senciér, evitar esconder preços em animações e oferecer uma saída da seção fixa foram decisões de projeto.
 
+### Fragrâncias em movimento
+
+A captura da [loja publicada](https://sencier-beauty.vercel.app/#colecao) em 1440 px no Firecrawl mostrou três fotos retangulares na primeira linha. Cada foto reunia o frasco e os ingredientes em uma única imagem. Em `lucarne.mp4`, entre 28 e 30,5 segundos, a moldura em arco permanece no lugar enquanto os ingredientes se afastam do frasco e ultrapassam a borda. Na Senciér, a moldura recorta apenas o cenário. Mantivemos o marfim da página, o contraste em ameixa e as ações acessíveis em repouso.
+
+| Fragrância | Cenário | Saída | Coração | Fundo |
+| --- | --- | --- | --- | --- |
+| Belle Âme | Rosé com sombras de galhos | Cassis | Íris | Baunilha |
+| Libéra | Lavanda com reflexos de luz | Lavanda | Jasmim | Âmbar |
+| Noir Velvet | Vinho com luz lateral | Amêndoa e café | Jasmim | Cacau |
+| Doux Pistacchio | Pistache com luz de folhagem | Pistache | Peônia | Chantilly |
+
+Cada recorte representa parte das notas em `src/catalog.js`. Os quatro fundos são novas artes digitais reunidas em [vitrine.webp](public/images/vitrine.webp). As notas usam as mesmas imagens da meia-lua, `acentos.webp` e `acordes.webp`. A foto original substitui o conjunto se a imagem do frasco falhar.
+
+O ponto de abertura máxima no toque fica entre o cabeçalho e a barra inferior, no centro do espaço disponível. No desktop, o ponteiro e o foco do teclado aproximam o frasco em 5,4% e abrem as notas em 460 ms. O coração para favoritar, o nome, o preço e a compra ficam fora das camadas animadas. Em notebooks baixos, a moldura passa de 4∶5 a 11∶12 para manter os preços visíveis ao chegar à coleção.
+
+A implementação segue a seção 07 do Guia Oficial de Design e os [estudos de caso de comércio eletrônico do Chrome](https://developer.chrome.com/blog/css-ui-ecommerce-sda). Em navegadores compatíveis, `view-timeline` vincula o progresso de cada foto à rolagem. Nos demais, `src/portraits.js` calcula a posição para os mesmos quadros de animação. A redução de movimento mantém a composição estática.
+
 ### A meia-lua em movimento
 
 Em `lucarne.mp4`, por volta de 2 s, a névoa nasce no alto do frasco e dá passagem à cor seguinte. Aos 20 s, o foco muda para as matérias-primas em cartas ilustradas. A adaptação usa um único frasco no centro da cena e antecipa os ingredientes nas três cartas do convite. Assim, a foto do conjunto fica reservada para os kits.
@@ -52,7 +69,7 @@ A leitura de [Motion in UX Design, do estúdio Tubik](https://tubikstudio.com/bl
 - O caminho `#composicoes` abre diretamente a meia-lua. A página inicial mantém a experiência fechada. As miniaturas reutilizam as artes dos frascos e os ingredientes vêm das composições do catálogo.
 - A troca de cor leva 440 ms. Os rótulos se alternam em 415 ms, com o borrifador alinhado. A névoa usa quatro quadros combinados em 880 ms. O gesto de arrastar move os frascos sobre um arco. A seleção direta pula os intermediários. As setas do 360° interpolam o ângulo em 270 ms e o controle manual pode interromper o giro.
 - O fundo de estúdio, o arco de líquido, os seis detalhes de ingredientes e os quatro quadros de névoa são artes digitais geradas para esta revisão. As ilustrações ajudam a reconhecer as fragrâncias. A lista de notas vem de `src/catalog.js`.
-- O navegador carrega as imagens da meia-lua quando a seção é aberta. Com movimento reduzido, a folha de quadros da névoa fica fora do carregamento e o giro responde imediatamente. Os preços e controles da ficha ficam disponíveis independentemente da animação.
+- O navegador carrega as imagens exclusivas da meia-lua quando a seção é aberta. Com movimento reduzido, a folha de quadros da névoa fica fora do carregamento e o giro responde imediatamente. Os preços e controles da ficha ficam disponíveis independentemente da animação.
 
 ### Parallax das notas
 
@@ -66,7 +83,7 @@ Nas capturas de 1440 px feitas pelo Firecrawl, a [Stripe](https://stripe.com/) u
 
 - **Capa e vitrine.** No desktop, a diagonal acompanha o cetim abaixo do frasco. A borda se alinha à grade com o avanço da página. No celular, o rosé da imagem se estende sob o título e termina em marfim. Os frascos da vitrine ocupam o mesmo espaço mesmo durante a aproximação de câmera.
 - **Kits e marca.** Uma imagem de cetim ameixa gerada para a Senciér, `cetim-ameixa.webp`, atravessa as duas seções. O recorte marfim parte da borda inferior do cabeçalho dos kits. Quando o texto quebra em duas linhas, o recorte acompanha a mudança de altura. A imagem de aplicação atravessa a volta ao marfim. As perguntas se alinham à foto na coluna da direita.
-- **Movimento.** A rolagem move o cetim em até 5% para cada lado do ponto de repouso. As fotos passam de 104,5% a 100% dentro dos próprios limites. As técnicas seguem os [exemplos de comércio eletrônico do Chrome](https://developer.chrome.com/blog/css-ui-ecommerce-sda) e o [guia de máscaras CSS do web.dev](https://web.dev/articles/css-masking). A rolagem permanece nativa e o layout é completo com movimento reduzido ou sem suporte a linhas do tempo CSS.
+- **Movimento.** A rolagem move o cetim em até 5% para cada lado do ponto de repouso. As fotos dos kits e da aplicação passam de 104,5% a 100% dentro dos próprios limites. As técnicas seguem os [exemplos de comércio eletrônico do Chrome](https://developer.chrome.com/blog/css-ui-ecommerce-sda) e o [guia de máscaras CSS do web.dev](https://web.dev/articles/css-masking). A rolagem permanece nativa e o layout é completo com movimento reduzido ou sem suporte a linhas do tempo CSS.
 - **Interação.** Um [debate sobre parallax no r/web_design](https://www.reddit.com/r/web_design/comments/2pe82b/a_great_example_of_parallax_scrolling_used_well/), acessível por trechos indexados, destaca o controle da rolagem. Nos testes da Senciér, uma transição da tela inteira ao abrir a meia-lua interferiu no primeiro arraste. A versão final anima apenas a ilustração por 480 ms na abertura e as cartas por 320 ms no retorno. É possível escolher outra fragrância imediatamente.
 
 ## Verificação

@@ -183,25 +183,6 @@
   flex-direction: column;
   min-width: 0;
 }
-.photo {
-  position: relative;
-  overflow: hidden;
-  background: var(--soft);
-  border-radius: var(--radius);
-  aspect-ratio: 7 / 8;
-}
-.photo a,
-.photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.photo img {
-  transition: transform 0.55s var(--motion);
-}
-.photo a:focus-visible {
-  outline-offset: -4px;
-}
 .product-meta {
   margin-top: 16px;
 }
@@ -550,13 +531,6 @@
   .products {
     row-gap: 32px;
     --card-min: 156px;
-  }
-  .photo {
-    aspect-ratio: 4/5;
-  }
-  .photo .save {
-    right: 0;
-    top: 0;
   }
   .save svg {
     width: 20px;
@@ -1510,34 +1484,6 @@
   }
 }
 
-.peek {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .peek {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    bottom: 16px;
-    left: 16px;
-    padding: 10px 16px;
-    font-size: 14px;
-    background: var(--cream);
-    color: var(--ink);
-    border-radius: var(--radius);
-    pointer-events: none;
-    opacity: 0;
-  }
-  .peek svg {
-    width: 16px;
-    height: 16px;
-  }
-  .photo a:is(:hover, :focus-visible) .peek {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .hero-photo {
     transform-origin: 74% 48%;
@@ -1547,12 +1493,6 @@
     from {
       scale: 1.055;
     }
-  }
-  .peek {
-    transform: translateY(6px);
-    transition:
-      opacity var(--quick) ease,
-      transform var(--reveal) var(--motion);
   }
   #collection-menu:not([hidden]) {
     animation: menu-in var(--quick) var(--motion);
@@ -1653,12 +1593,11 @@
     .hero {
       view-timeline-name: --cover;
     }
-    .photo,
     .kit-picture,
     .ritual {
       view-timeline-name: --frame;
     }
-    :is(.photo, .kit-picture, .ritual) img {
+    :is(.kit-picture, .ritual) img {
       animation: frame linear both;
       animation-timeline: --frame;
       animation-range: entry 0% entry 82%;
@@ -1710,7 +1649,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo a:hover img,
   .btn:active:not(:disabled),
   .save:hover svg,
   .btn:hover svg,

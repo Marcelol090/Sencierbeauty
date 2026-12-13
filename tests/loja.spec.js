@@ -416,11 +416,19 @@ test('comparar doces e comprar pela vitrine com a meia-lua fechada', async ({
   await expect(page.locator('.totals')).toContainText('129,80')
   await expect(page.locator('#toggle-wheel')).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('.flacon')).toHaveCount(0)
-  expect(
-    await page.evaluate(() =>
-      performance.getEntriesByType('resource').some((e) => e.name.includes('/frasco-')),
-    ),
-  ).toBe(false)
+  // A vitrine carrega os quatro recortes de venda. As duas prévias ficam na meia-lua.
+  const bottles = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((e) => e.name.split('/').pop())
+      .filter((file) => file.startsWith('frasco-')),
+  )
+  expect([...new Set(bottles)].sort()).toEqual([
+    'frasco-belle-ame.webp',
+    'frasco-doux-pistacchio.webp',
+    'frasco-libera.webp',
+    'frasco-noir-velvet.webp',
+  ])
 })
 
 test('endereço do produto, voltar à seleção e reabrir a ficha por link', async ({ page }) => {
@@ -560,15 +568,12 @@ test('o link de composições abre as seis cenas sem baixar a névoa com movimen
 }) => {
   const assets = () =>
     page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
+  // Os recortes da saída, do coração e do fundo agora também compõem a vitrine.
+  await expect
+    .poll(assets)
+    .toEqual(expect.arrayContaining(['vitrine.webp', 'acentos.webp', 'acordes.webp']))
   const before = await assets()
-  for (const file of [
-    'luz.webp',
-    'acentos.webp',
-    'acordes.webp',
-    'botanica.webp',
-    'meia-lua.webp',
-    'nevoa.webp',
-  ])
+  for (const file of ['luz.webp', 'botanica.webp', 'meia-lua.webp', 'nevoa.webp'])
     expect(before).not.toContain(file)
   await page.goto('/#composicoes')
   const stage = page.locator('.story')
@@ -753,4 +758,143 @@ test('todas as cenas combinam as artes das notas com as cores das duas bordas', 
   await page.locator('.skip-wheel').click()
   await expect(page.locator('#sets-title')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('[data-kit=trio]')).toBeInViewport({ ratio: 1 })
+})
+
+for (const manual of [false, true]) {
+  test(`parallax da vitrine nos dois sentidos, com ${manual ? 'rolagem alternativa' : 'linha do tempo CSS'}`, async ({
+    page,
+  }) => {
+    if (manual) {
+      await page.addInitScript(() => {
+        const check = CSS.supports.bind(CSS)
+        CSS.supports = (...args) => !args[0].includes('animation-timeline') && check(...args)
+      })
+      await page.reload()
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const link = page.locator('.portrait').first()
+    await expect(page.locator('.portrait.manual')).toHaveCount(manual ? 4 : 0)
+    await expect(page.locator('.portrait .note')).toHaveCount(12)
+    const sample = async (ratio) =>
+      link.evaluate(async (node, ratio) => {
+        const box = node.getBoundingClientRect()
+        const top = document.querySelector('.masthead').offsetHeight
+        const bottom = innerHeight - document.querySelector('.dock').offsetHeight
+        scrollTo({
+          top: scrollY + box.top - bottom + ratio * (bottom - top + box.height),
+          behavior: 'instant',
+        })
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)
+        const matrix = (selector, pseudo) =>
+          new DOMMatrixReadOnly(getComputedStyle(node.querySelector(selector), pseudo).transform)
+        const anchored = ['h3', '.price', '[data-add]', '.save'].map(
+          (s) => node.closest('article').querySelector(s).getBoundingClientRect().top + scrollY,
+        )
+        return {
+          background: matrix('.arch', '::before').f,
+          bottle: matrix('.vial').a,
+          top: matrix('.opening').f,
+          heart: matrix('.blossom').e,
+          base: matrix('.trail').f,
+          anchored,
+        }
+      }, ratio)
+    const early = await sample(0.23)
+    const center = await sample(0.5)
+    expect(early.background).toBeLessThan(center.background - 1)
+    expect(early.bottle).toBeLessThan(center.bottle - 0.02)
+    expect(early.top).toBeGreaterThan(center.top + 7)
+    expect(early.heart).toBeLessThan(center.heart - 4)
+    expect(early.base).toBeLessThan(center.base - 3)
+    expect(early.anchored).toEqual(center.anchored)
+    expect(await sample(0.23)).toEqual(early)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const still = await sample(0.5)
+    expect(still).toEqual({
+      background: 0,
+      bottle: 1,
+      top: 0,
+      heart: 0,
+      base: 0,
+      anchored: early.anchored,
+    })
+    expect(await sample(0.23)).toEqual(still)
+    await expect(page.locator('#toggle-wheel')).toHaveAttribute('aria-expanded', 'false')
+  })
+}
+
+test('o recorte pode falhar sem perder a foto, o preço e a compra na vitrine', async ({ page }) => {
+  await page.route('**/images/frasco-belle-ame.webp', (route) => route.abort())
+  await page.reload()
+  const link = page.locator('.portrait[data-product="belle-ame"]')
+  await link.scrollIntoViewIfNeeded()
+  await expect(link.locator('img')).toHaveAttribute('src', './images/belle-ame.webp')
+  await link.locator('img').evaluate((img) => img.decode())
+  await expect(link.locator('.note')).toHaveCount(0)
+  await expect(page.locator('.portrait:not(.still)')).toHaveCount(3)
+  await link.click()
+  await expect(page.locator('.buy')).toContainText('64,90')
+  await page.locator('.buy').click()
+  await expect(page.locator('.cart-item')).toContainText('Belle Âme')
+})
+
+test('vitrine com ponteiro, foco e toque mantém a foto clicável', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const link = page.locator('.portrait[data-product="libera"]')
+  await link.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const frame = await link.boundingBox()
+  const vial = link.locator('img')
+  if (!isMobile) {
+    // A linha do tempo afeta o pai. A aproximação por foco acontece na imagem.
+    const scale = () => vial.evaluate((node) => Number.parseFloat(getComputedStyle(node).scale) || 1)
+    expect(await scale()).toBe(1)
+    await link.hover({ position: { x: frame.width * 0.25, y: frame.height * 0.3 } })
+    await expect.poll(scale).toBeGreaterThan(1.05)
+    const x = async () => (await vial.boundingBox()).x
+    const left = await x()
+    await link.hover({ position: { x: frame.width * 0.75, y: frame.height * 0.3 } })
+    await expect.poll(x).toBeGreaterThan(left + 2)
+    await page.mouse.move(0, 0)
+    await expect.poll(scale).toBe(1)
+    await page.locator('[data-add="belle-ame"]').focus()
+    await page.keyboard.press('Tab')
+    await expect(link).toBeFocused()
+    await expect.poll(scale).toBeGreaterThan(1.05)
+    await page.keyboard.press('Enter')
+  } else {
+    await link.tap({ position: { x: frame.width * 0.22, y: frame.height * 0.78 } })
+  }
+  await expect(page.locator('#panel-title')).toHaveText('Libéra')
+  await expect(page.locator('.detail dd')).toHaveCount(3)
+})
+
+test('as notas ficam dentro da página e o preço cabe em telas baixas de notebook', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const [width, height] of isMobile
+    ? [
+        [320, 568],
+        [350, 720],
+        [701, 680],
+      ]
+    : [
+        [1280, 720],
+        [1366, 768],
+        [1440, 768],
+      ]) {
+    await page.setViewportSize({ width, height })
+    await page.locator('#colecao').evaluate((n) => n.scrollIntoView({ behavior: 'instant' }))
+    if (!isMobile)
+      await expect(page.locator('.product').first().locator('[data-add]')).toBeInViewport({ ratio: 1 })
+    for (const el of await page.locator('.portrait').all()) {
+      const docWidth = await el.evaluate(async (node) => {
+        node.scrollIntoView({ block: 'center', behavior: 'instant' })
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        return document.documentElement.scrollWidth
+      })
+      expect(docWidth).toBe(width)
+    }
+  }
 })

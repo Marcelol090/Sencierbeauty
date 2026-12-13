@@ -388,6 +388,8 @@ b {
   position: absolute;
   top: 8px;
   right: 8px;
+}
+.detail .save {
   color: #44232e;
 }
 .save svg {
@@ -1136,9 +1138,6 @@ textarea {
       background: var(--action);
       color: var(--contrast);
     }
-  }
-  .photo a:hover img {
-    transform: scale(1.025);
   }
   .save:hover svg {
     transform: scale(1.1);
