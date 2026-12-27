@@ -850,30 +850,115 @@ dialog > .close {
   object-fit: cover;
 }
 .model {
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr) 44px;
+  padding: 12px 0 68px;
+  background: color-mix(in srgb, var(--tint) 16%, var(--cream));
+  container-type: inline-size;
+}
+.model-header {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding-bottom: 64px;
+  justify-content: space-between;
+  padding: 0 6%;
+}
+.model-header small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.model output {
+  display: inline-block;
+  text-align: right;
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+.model .flip {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--action);
+}
+.model-notes {
+  grid-area: 2 / 1;
+  margin-right: 17%;
+  background: right 92% / contain no-repeat;
+  margin-left: 43%;
+  pointer-events: none;
+}
+.model:has(.label-copy:not([hidden])) .model-notes {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .model-notes {
+    transition: opacity 120ms ease;
+  }
+  .model .label-copy:not([hidden]) {
+    animation: appear var(--quick) ease;
+  }
+}
+.model .label-copy {
+  grid-area: 2 / 1;
+  align-self: center;
+  margin-inline: 45% 5%;
+  font-size: clamp(14px, 3.8cqw, 16px);
+  line-height: 1.32;
+  pointer-events: none;
+  color: var(--muted);
+}
+.label-copy strong {
+  display: block;
+  color: var(--ink);
+}
+.label-copy p + p {
+  margin-top: 0.7em;
 }
 .model canvas {
+  position: relative;
+  grid-area: 2 / 1;
   width: 100%;
-  height: 74%;
-  touch-action: pan-y;
+  height: 100%;
+  min-width: 0;
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
 .model canvas:active {
   cursor: grabbing;
 }
 .rotate {
+  grid-row: 3;
   display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 2cqw;
 }
 .rotate input {
-  accent-color: var(--action);
+  appearance: none;
+  background: transparent;
+  width: 48cqw;
   height: 44px;
   cursor: pointer;
+}
+.rotate input::-webkit-slider-runnable-track {
+  background: color-mix(in srgb, var(--action) 40%, transparent);
+  height: 2px;
+}
+.rotate input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--action);
+  border-radius: 50%;
+  margin-top: -7px;
+}
+.rotate input::-moz-range-track {
+  background: color-mix(in srgb, var(--action) 40%, transparent);
+  height: 2px;
+}
+.rotate input::-moz-range-thumb {
+  background: var(--action);
+  border: none;
 }
 .photo-caption {
   position: absolute;
@@ -1076,12 +1161,22 @@ progress::-webkit-progress-value {
   display: grid;
   gap: 8px;
 }
+.cart-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.cart-actions .text-link {
+  font-size: 14px;
+  gap: 6px;
+}
 .totals p {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 .totals p:last-child {
@@ -1495,23 +1590,21 @@ textarea {
     height: 17px;
   }
   .model {
-    padding-bottom: 0;
+    padding: 8px 0;
   }
-  .model canvas {
-    height: calc(100% - 52px);
+  .preview:has(.model:not([hidden])) {
+    min-height: 306px;
   }
-  .model small {
-    position: absolute;
-    left: 12px;
-    top: 12px;
+  .model-header {
+    padding-inline: 16px 64px;
   }
   .rotate {
-    align-self: flex-start;
-    margin-left: 4px;
+    justify-content: flex-start;
+    padding-left: 4px;
     gap: 0;
   }
   .rotate input {
-    width: clamp(70px, 26vw, 140px);
+    width: min(220px, 100cqw - 210px);
   }
   .detail-info {
     padding: 18px 20px 24px;

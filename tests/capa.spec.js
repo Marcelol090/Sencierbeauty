@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test'
+
+test('a meia-lua da capa abre o produto escolhido e conserva a seleção ao voltar', async ({ page }) => {
+  await page.goto('/')
+  const title = page.locator('#hero-title')
+  const prev = page.getByRole('button', { name: 'Destaque anterior' })
+  await prev.click()
+  await expect(title).toHaveText('Doux Pistacchio')
+  await prev.press('ArrowRight')
+  await expect(title).toHaveText('Belle Âme')
+  await prev.press('ArrowRight')
+  await expect(title).toHaveText('Libéra')
+  await expect(page.locator('.hero-bottle')).toHaveAttribute('src', /frasco-libera.webp$/)
+  await page.locator('.hero .btn').click()
+  await expect(page).toHaveURL(/#produto\/libera$/)
+  await expect(page.locator('#panel-title')).toHaveText('Libéra')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.hero .btn')).toBeFocused()
+  await expect(title).toHaveText('Libéra')
+  const box = await page.locator('.hero-bottle').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 60, box.y + box.height / 2, { steps: 6 })
+  await page.mouse.up()
+  await expect(title).toHaveText('Noir Velvet')
+})
+
+test('a navegação principal abre diretamente as seis composições', async ({ page, isMobile }) => {
+  await page.goto('/')
+  if (!isMobile) {
+    for (const width of [701, 768, 820, 1024]) {
+      await page.setViewportSize({ width, height: 900 })
+      const link = page.locator('.moon-nav')
+      await expect(link).toBeVisible()
+      const last = await page.locator('.links a').last().boundingBox()
+      const logo = await page.locator('.masthead .brand').boundingBox()
+      expect(last.x + last.width).toBeLessThan(logo.x)
+      expect(logo.x + logo.width / 2).toBeCloseTo(width / 2, 0)
+    }
+  }
+  if (isMobile) await page.locator('[data-open="menu"]').click()
+  await page.locator('a[href="#composicoes"]:visible').click()
+  await expect(page.locator('.story')).toBeInViewport({ ratio: 0.98 })
+  await expect(page.locator('.scent-list button')).toHaveCount(6)
+  await expect(page.locator('.close-wheel')).toBeFocused()
+})
+
+test('a foto do catálogo substitui um recorte indisponível sem trocar o produto', async ({ page }) => {
+  await page.route('**/frasco-libera.webp', (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Próximo destaque' }).click()
+  const bottle = page.locator('.hero-bottle')
+  await expect(bottle).toHaveAttribute('src', /images\/libera.webp$/)
+  await bottle.evaluate((el) => el.decode())
+  await page.locator('.hero .btn').click()
+  await expect(page.locator('#panel-title')).toHaveText('Libéra')
+})
+
+test('uma falha tardia da cena anterior preserva o destaque atual', async ({ page }) => {
+  await page.goto('/')
+  const previous = await page.locator('.hero-stage img').elementHandles()
+  await page.getByRole('button', { name: 'Próximo destaque' }).click()
+  for (const image of previous) await image.evaluate((el) => el.dispatchEvent(new Event('error')))
+  await expect(page.locator('.hero-bottle')).toHaveAttribute('src', /frasco-libera.webp$/)
+  await expect(page.locator('.hero-notes')).toBeVisible()
+})
+
+test('o frasco e a água respondem ao scroll sem deslocar os botões', async ({ page }) => {
+  await page.goto('/')
+  const bottle = page.locator('.hero-bottle')
+  const splash = page.locator('.hero-splash')
+  const y = () => page.locator('.hero-actions').evaluate((el) => el.getBoundingClientRect().y + scrollY)
+  const start = await y()
+  await page.evaluate(() => scrollTo({ top: 160, behavior: 'instant' }))
+  await expect(bottle).toHaveCSS('rotate', '0deg')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(bottle).not.toHaveCSS('rotate', '0deg')
+  await expect(splash).not.toHaveCSS('rotate', '0deg')
+  expect(await y()).toBeCloseTo(start)
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(bottle).toHaveCSS('rotate', '0deg')
+  await expect(splash).toHaveCSS('rotate', '0deg')
+})

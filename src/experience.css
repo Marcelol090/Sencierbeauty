@@ -1,100 +1,3 @@
-/* A foto faz parte da capa. A margem do frasco define a altura do corte. */
-.hero {
-  --action: #43212e;
-  --rose: #753345;
-  --contrast: #fffcf8;
-  color: #351923;
-  --silk: #f9e7df;
-  background: linear-gradient(144deg, var(--silk) 24%, var(--cream) 78%);
-  isolation: isolate;
-  position: relative;
-  overflow: clip;
-}
-.campaign {
-  position: absolute;
-  inset: 0 0 0 auto;
-  height: 100%;
-  aspect-ratio: 2;
-  overflow: clip;
-  z-index: -2;
-  mask-image: linear-gradient(to right, transparent 0%, #000 22%);
-}
-[data-theme='dark'] .hero {
-  --silk: #371a23;
-  --action: #fff1e7;
-  --contrast: #321322;
-  --rose: #f2b9b4;
-  color: #fffaf4;
-}
-/* A borda do papel passa sob o frasco. O texto fica fora do recorte. */
-@media (min-width: 701px) {
-  .hero::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: auto -1px -1px;
-    height: 6.5%;
-    background: var(--cream);
-    clip-path: polygon(0 100%, 100% 0, 100% 100%);
-    transform-origin: bottom;
-  }
-  [data-theme='dark'] .campaign {
-    mask-image: linear-gradient(to right, transparent 22%, black 55%);
-  }
-}
-.hero-photo {
-  width: 100%;
-  height: 100%;
-  object-position: 70% 50%;
-}
-.hero-in {
-  align-items: center;
-  min-height: clamp(440px, 40.5vw, 710px);
-  padding-block: clamp(56px, 6vw, 112px);
-}
-.copy {
-  grid-column: 1/7;
-}
-.copy .eyebrow {
-  font-size: 12px;
-  font-weight: 550;
-  gap: 14px;
-  letter-spacing: 0.17em;
-}
-.copy .eyebrow:before {
-  width: 40px;
-}
-.copy h1 {
-  font-variation-settings: 'opsz' 14;
-  font-size: clamp(74px, 8.4vw, 144px);
-  white-space: nowrap;
-  font-weight: 400;
-  letter-spacing: -0.054em;
-  line-height: 1.1;
-  margin: 20px 0 24px -0.035em;
-}
-.copy h1 em {
-  font-weight: 400;
-  letter-spacing: -0.048em;
-}
-.copy .intro {
-  max-width: min(38vw, 400px);
-  font-size: clamp(17px, 1.31vw, 20px);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.copy .btn {
-  margin-top: 32px;
-  min-width: 216px;
-  gap: 28px;
-}
-.copy .btn svg {
-  width: 18px;
-  height: 18px;
-}
-.copy .btn:hover svg {
-  transform: translateY(3px);
-}
 #colecao:focus,
 #composicoes:focus,
 .section:focus,
@@ -261,9 +164,7 @@
   grid-template-columns: 1fr 1fr;
   border-radius: var(--radius);
   overflow: hidden;
-  background:
-    linear-gradient(to right, var(--soft) 30%, transparent 73%),
-    url('/images/jardim.webp') center / cover var(--soft);
+  background: var(--soft);
   align-items: center;
   position: relative;
 }
@@ -386,26 +287,7 @@
     margin-top: 0;
   }
 }
-@media (min-width: 1850px) {
-  .campaign {
-    right: calc((100vw - 1850px) / 2);
-    mask-image: linear-gradient(to right, transparent, #000 23% 89%, transparent);
-  }
-  [data-theme='dark'] .campaign {
-    mask-image: linear-gradient(to right, transparent 22%, black 55% 89%, transparent);
-  }
-}
 @media (max-width: 1100px) {
-  .campaign {
-    width: 89%;
-    mask-image: linear-gradient(to right, transparent 2%, black 41%);
-  }
-  .copy h1 {
-    font-size: 8.5vw;
-  }
-  .copy .intro {
-    max-width: 36vw;
-  }
   .invitation .eyebrow:before {
     display: none;
   }
@@ -421,33 +303,6 @@
   .invitation {
     grid-column: 1/-1;
     min-height: 360px;
-  }
-  .hero-in {
-    min-height: 372px;
-    padding-block: 48px;
-  }
-  .campaign {
-    width: 93%;
-    mask-image: linear-gradient(to right, transparent 4%, black 44%);
-  }
-  .hero-photo {
-    object-position: 63% center;
-  }
-  .copy {
-    grid-column: 1/5;
-  }
-  .copy h1 {
-    font-size: 8.7vw;
-    margin: 16px 0;
-  }
-  .copy .intro {
-    max-width: 41vw;
-    font-size: 16px;
-  }
-  .copy .btn {
-    min-width: 184px;
-    min-height: 48px;
-    margin-top: 22px;
   }
   .invitation > div {
     padding: 32px;
@@ -468,58 +323,6 @@
   }
 }
 @media (max-width: 700px) {
-  .hero {
-    background: linear-gradient(var(--silk) 46%, var(--cream) 100%);
-  }
-  .campaign::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    background: linear-gradient(transparent 88%, var(--silk));
-  }
-  .campaign {
-    position: relative;
-    width: 100%;
-    aspect-ratio: auto;
-    height: clamp(228px, min(73vw, 100svh - var(--dock) - var(--header) - 328px), 356px);
-    mask-image: none;
-  }
-  .hero-photo {
-    object-position: 90% center;
-  }
-  .hero-in {
-    display: block;
-    text-align: center;
-    min-height: 0;
-    padding-block: 19px 28px;
-  }
-  .copy .eyebrow {
-    justify-content: center;
-    font-size: 10.5px;
-    letter-spacing: 0.17em;
-  }
-  .copy .eyebrow:before {
-    display: none;
-  }
-  .copy h1 {
-    font-size: clamp(52px, 16vw, 76px);
-    margin: 12px auto 14px;
-    line-height: 1.05;
-  }
-  .copy .intro {
-    max-width: 334px;
-    margin: auto;
-    font-size: 16px;
-    line-height: 1.5;
-    text-wrap: balance;
-  }
-  .copy .btn {
-    min-width: 188px;
-    min-height: 48px;
-    margin-top: 20px;
-    gap: 20px;
-    padding: 12px 20px;
-  }
   #colecao {
     padding-block: 28px 40px;
   }
@@ -631,20 +434,6 @@
   #toggle-wheel svg {
     width: 16px;
     height: 16px;
-  }
-}
-@media (max-width: 700px) and (max-height: 740px) {
-  .campaign {
-    height: clamp(165px, min(72vw, 100svh - var(--dock) - var(--header) - 290px), 325px);
-  }
-  .hero-in {
-    padding-block: 20px 24px;
-  }
-  .copy h1 {
-    font-size: clamp(46px, 14vw, 56px);
-  }
-  .copy .btn {
-    margin-top: 16px;
   }
 }
 @media (max-width: 359px) {
@@ -976,6 +765,28 @@
     --contrast var(--mix) allow-discrete,
     --rule var(--mix) allow-discrete,
     --muted var(--mix) allow-discrete;
+}
+/* Em renderização lenta, preserve as notas e o gesto sem recompor
+   máscaras, desfoques e o fundo fotográfico a cada quadro. */
+#composicoes.lightweight {
+  --mix: 0s;
+}
+.lightweight .backdrop::before,
+.lightweight .botanical {
+  display: none;
+}
+.lightweight .flacon img,
+.lightweight .ingredients img,
+.lightweight .accord span::before,
+.lightweight .atomizer .mist {
+  filter: none;
+}
+.lightweight .atomizer,
+.lightweight .mist span {
+  mask-image: none;
+}
+.lightweight .mist {
+  height: 85%;
 }
 /* Uma única fonte de luz percorre as seis cores. Inverter a rolagem
    retoma a cor intermediária que já estava na tela. */
@@ -1539,15 +1350,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo {
-    transform-origin: 74% 48%;
-    animation: settle-in 1600ms cubic-bezier(0.19, 0.69, 0.21, 1);
-  }
-  @keyframes settle-in {
-    from {
-      scale: 1.055;
-    }
-  }
   .peek {
     transform: translateY(6px);
     transition:
@@ -1611,30 +1413,12 @@
         transform: translate(var(--spread), var(--drop)) rotate(var(--angle));
       }
     }
-    @keyframes drape {
-      to {
-        transform: translateY(7%);
-      }
-    }
-    @keyframes soften {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
     @keyframes frame {
       from {
         scale: 1.045;
       }
       to {
         scale: 1;
-      }
-    }
-    @keyframes flatten {
-      to {
-        transform: scaleY(0);
       }
     }
     @keyframes lift-silk {
@@ -1650,15 +1434,11 @@
         transform: scaleY(1.26);
       }
     }
-    .hero {
-      view-timeline-name: --cover;
-    }
-    .photo,
     .kit-picture,
     .ritual {
       view-timeline-name: --frame;
     }
-    :is(.photo, .kit-picture, .ritual) img {
+    :is(.kit-picture, .ritual) img {
       animation: frame linear both;
       animation-timeline: --frame;
       animation-range: entry 0% entry 82%;
@@ -1683,29 +1463,6 @@
       animation: lay-paper linear both;
       animation-timeline: --kits;
       animation-range: entry 6% entry 74%;
-    }
-    @media (min-width: 701px) {
-      .campaign {
-        animation: drape linear both;
-        animation-timeline: --cover;
-        animation-range: exit 0% exit 100%;
-      }
-      .hero::before {
-        animation: flatten linear both;
-        animation-timeline: --cover;
-        animation-range: exit 8% exit 86%;
-      }
-      .hero::after {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        inset: auto 0 0;
-        height: 30%;
-        background: linear-gradient(to top, var(--cream), transparent);
-        animation: soften linear both;
-        animation-timeline: --cover;
-        animation-range: exit 14% exit 83%;
-      }
     }
   }
 }

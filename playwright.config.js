@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 3,
   use: {
     baseURL,
-    launchOptions: { executablePath },
+    launchOptions: { executablePath, args: ['--enable-gpu'] },
     screenshot: 'only-on-failure',
     reducedMotion: 'reduce',
     locale: 'pt-BR',

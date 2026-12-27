@@ -10,6 +10,16 @@ const bodyTop = 228,
   center = 123
 const fromLeft = center - bodyWidth / 2
 
+export const LABEL = {
+  use: ['Borrife sobre a pele', 'a cerca de 15 cm.'],
+  care: [
+    'Uso externo. Evite os olhos',
+    'e a pele irritada. Mantenha',
+    'longe do calor e fora do',
+    'alcance de crianças.',
+  ],
+}
+
 function backLabel(stock, p, volume) {
   const ctx = stock.getContext('2d')
   const w = stock.width
@@ -36,16 +46,7 @@ function backLabel(stock, p, volume) {
   ctx.fillText('MODO DE USO', w / 2, 210)
   ctx.fillText('CUIDADOS', w / 2, 305)
   ctx.font = '400 16px Archivo, sans-serif'
-  ;[
-    'Borrife sobre a pele',
-    'a cerca de 15 cm.',
-    '',
-    '',
-    'Uso externo. Evite os olhos',
-    'e a pele irritada. Mantenha',
-    'longe do calor e fora do',
-    'alcance de crianças.',
-  ].forEach((line, i) => {
+  ;[...LABEL.use, '', '', ...LABEL.care].forEach((line, i) => {
     ctx.fillText(line, w / 2, 239 + i * 24, 224)
   })
   ctx.fillRect(w / 2 - 22, 456, 44, 1)
@@ -59,7 +60,7 @@ function textureFor(image, p, volume) {
   const panoramic = document.createElement('canvas')
   panoramic.width = 1024
   panoramic.height = bodyHeight
-  const ctx = panoramic.getContext('2d')
+  const ctx = panoramic.getContext('2d', { willReadFrequently: true })
   const width = panoramic.width
   backLabel(panoramic, p, volume)
   // A foto frontal já contém a curvatura. Desfazemos a projeção uma vez.
@@ -105,22 +106,30 @@ export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
   if (!image?.naturalWidth || !canvas.clientHeight) return
   const width = canvas.clientWidth,
     height = canvas.clientHeight
-  const dpr = Math.min(3, Math.max(2, window.devicePixelRatio))
+  // A projeção por colunas precisa de duas amostras inclusive em telas 1x.
+  const dpr = 2
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
   }
-  const ctx = canvas.getContext('2d')
+  // A projeção lê centenas de faixas estreitas por quadro. Manter os dois
+  // canvases em memória evita uma pausa de transferência no primeiro giro.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   ctx.resetTransform()
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  const scale = Math.min((height * 0.93) / 832, (width * 0.86) / 246) * VOLUMES[volume].scale
+  // Ao revelar o verso, abra espaço para a transcrição sem tirar o giro do ponteiro.
+  const angle = (degrees / 360) * fullTurn
+  const back = Math.min(1, Math.max(0, -Math.cos(angle) * 1.2))
+  const offset = back * back * (3 - 2 * back)
+  const scale =
+    Math.min((height * 0.93) / 832, (width * (0.74 - 0.38 * offset)) / 246) * VOLUMES[volume].scale
   ctx.setTransform(
     scale * dpr,
     0,
     0,
     scale * dpr,
-    (width * dpr) / 2 - center * scale * dpr,
-    (height * 0.96 - 832 * scale) * dpr,
+    (width * (0.42 - 0.2 * offset) - center * scale) * dpr,
+    (height - 832 * scale) * 0.5 * dpr,
   )
   ctx.save()
   ctx.translate(center, 820)
@@ -132,7 +141,6 @@ export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
   ctx.fillRect(-192, -192, 384, 384)
   ctx.restore()
   ctx.drawImage(image, 0, 0)
-  const angle = (degrees / 360) * fullTurn
   if (degrees % 360 === 0 && volume === 200) return
   atomizer(ctx, image, angle)
   const label = textureFor(image, p, volume)

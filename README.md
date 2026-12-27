@@ -15,7 +15,7 @@ Para conferir a versão de publicação, execute `npm run build` e `npm run prev
 
 ## Escolha da fragrância
 
-A abertura usa a imagem de Belle Âme e um único atalho para a vitrine. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme e Doux Pistacchio. **Me ajude a escolher** abre o quiz.
+A meia-lua da capa começa em Belle Âme. Use as setas ou arraste o frasco para alternar entre os quatro produtos. **Ver produto** abre a ficha selecionada. **Ver fragrâncias** leva à comparação de preços. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme e Doux Pistacchio. **Me ajude a escolher** abre o quiz.
 
 A vitrine tem três colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
 
@@ -47,10 +47,10 @@ Com a integração padrão, o merge na `main` inicia o deploy de produção. A p
 ## Funcionamento
 
 - O menu da coleção e as fotos abrem os detalhes. Os filtros separam as famílias do catálogo. A busca aceita nomes, famílias e notas sem exigir acentos.
-- Cada ficha traz saída, coração, fundo e uma ilustração giratória. Use arraste, setas ou o controle deslizante. A foto de referência é do frasco de 200 mL.
+- Cada ficha traz saída, coração, fundo e uma ilustração giratória. No Dossiê 360°, use arraste, setas ou o controle deslizante. **Ver verso** exibe o modo de uso e os cuidados em texto ampliado. A foto de referência é do frasco de 200 mL.
 - O quiz sugere a fragrância mais escolhida. Em caso de três respostas diferentes, prevalece a preferência pelas notas.
 - Favoritos, sacola e tema são guardados no navegador. Quando o armazenamento é bloqueado, os dados duram até o recarregamento.
-- A sacola gera texto para colar no WhatsApp. Se a cópia automática falhar, o texto pode ser selecionado manualmente. O atendimento confirma o pedido, o frete e o pagamento. O site não envia mensagens, cobra valores nem gerencia estoque.
+- A sacola abre uma conversa com o pedido preenchido. O cliente revisa e envia no WhatsApp. O número comercial fica em `WHATSAPP` em `src/catalog.js`, com código de país e DDD. Também é possível copiar o texto. Se a cópia automática falhar, o texto pode ser selecionado manualmente. O atendimento confirma o pedido, o frete e o pagamento. O site não envia mensagens, cobra valores nem gerencia estoque.
 
 ## Catálogo e condições
 
@@ -78,3 +78,9 @@ npm test
 ```
 
 A configuração utiliza `/usr/bin/chromium` quando disponível. Para escolher outro executável, defina `CHROMIUM_PATH`. A suíte cria um build novo e inicia um servidor local de teste na porta 4173. As duas resoluções principais são 390 × 844 e 1440 × 900 px. Inclui rolagem progressiva e reversa, gestos de toque, movimento reduzido, fluxos de compra, teclado, visualização em 360°, persistência, navegação, captura de telas e verificações automáticas com axe-core no Chromium. Os projetos de celular e computador também verificam larguras de 320 a 1920 px. Use `npm test -- --reporter=html` para gerar um relatório com as capturas anexadas.
+
+## Desempenho
+
+Com a prévia do build aberta, execute `node scripts/frames.mjs` em outro terminal. Se a porta mudar, passe a URL da prévia como argumento. Para repetir sem aceleração gráfica no PowerShell, defina `$env:SOFTWARE="1"` antes de executar e remova a variável depois com `Remove-Item Env:SOFTWARE`.
+
+O roteiro mede os intervalos de `requestAnimationFrame` durante a rolagem da capa, a ida e volta pelas seis composições e o giro pelo controle deslizante. Compare a média, o percentil 95 em milissegundos e o número de intervalos acima de 25 ms. Confira se o shader desenhou quadros e se o modo leve entrou em ação. A simulação muda a janela e o toque. O hardware continua sendo o computador que roda o teste.

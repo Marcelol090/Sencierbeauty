@@ -30,6 +30,7 @@ import wordmark from './wordmark.svg?raw'
 import {
   PRODUCTS,
   FREE_SHIPPING,
+  WHATSAPP,
   VOLUMES,
   KITS,
   product,
@@ -39,7 +40,7 @@ import {
   questions,
   match,
 } from './catalog.js'
-import { drawBottle3D } from './bottle.js'
+import { drawBottle3D, LABEL } from './bottle.js'
 
 const icons = {
   Heart,
@@ -107,10 +108,7 @@ const menu = $('#collection-menu')
 const trigger = $('#open-collection')
 const mobile = window.matchMedia('(max-width:700px)')
 let productOrigin,
-  texture,
   volume = 200,
-  selected,
-  angle = 0,
   answers = []
 $$('[data-icon]').forEach((el) => {
   el.outerHTML = icon(el.dataset.icon)
@@ -223,7 +221,7 @@ function navMenu() {
     'menu',
     `${heading('Menu')}<nav class="drawer-links">
     <a href="#colecao">Fragrâncias ${icon('ArrowRight')}</a>
-    <a href="#meia-lua">Meia-lua ${icon('ArrowRight')}</a>
+    <a href="#composicoes">Meia-lua ${icon('ArrowRight')}</a>
     <a href="#kits">Kits ${icon('ArrowRight')}</a>
     <a href="#essencia">A Senciér ${icon('ArrowRight')}</a>
     <button data-open="quiz">Me ajude a escolher ${icon('Sparkles')}</button>
@@ -288,25 +286,34 @@ function search() {
   update()
 }
 
+let modelSize
+
 function productPanel(id) {
-  selected = product(id)
-  const p = selected
+  modelSize?.disconnect()
+  const p = product(id)
   volume = 200
-  angle = 0
   show(
     'product',
     `${closeButton}<div class="detail">
     <div class="preview">
       ${img(p)}
       <small class="photo-caption" hidden>Foto de 200 mL</small>
-      <div class="model" hidden>
+      <div class="model" role="group" aria-label="Dossiê 360°" hidden style="--tint:${p.liquid}">
+        <div class="model-header">
+          <button class="flip" type="button">Ver verso</button>
+          <small>Ilustração <output aria-live="off">0°</output></small>
+        </div>
+        <div class="model-notes" style="background-image:url('./images/notas-${p.id}.webp')"></div>
         <canvas aria-label="Ilustração giratória de ${p.name}"></canvas>
+        <div class="label-copy" hidden>
+          <p><strong>Modo de uso</strong> ${LABEL.use.join(' ')}</p>
+          <p><strong>Cuidados</strong> ${LABEL.care.join(' ')}</p>
+        </div>
         <div class="rotate">
           <button class="icon" data-rotate="-45" aria-label="Girar à esquerda">${icon('ArrowLeft')}</button>
           <input type="range" min="0" max="360" step="1" value="0" aria-label="Ângulo do frasco">
           <button class="icon" data-rotate="45" aria-label="Girar à direita">${icon('ArrowRight')}</button>
         </div>
-        <small>Ilustração · <output>0°</output></small>
       </div>
       <button class="view-toggle" aria-pressed="false">${icon('Rotate3d')} Ver em 360°</button>
     </div>
@@ -325,70 +332,102 @@ function productPanel(id) {
       </details>
     </div></div>`,
   )
-  texture = null
+  const model = $('.model')
   const canvas = $('canvas', panel)
   const range = $('.rotate input')
+  const reading = $('.label-copy')
+  const output = $('output', model)
+  const flip = $('.flip')
   const toggle = $('.view-toggle')
-  toggle.onclick = () => {
-    const model = $('.model')
+  const texture = new Image()
+  let angle = 0,
+    rendered = 0,
+    frame
+  function switchView() {
+    cancelAnimationFrame(frame)
     model.hidden = !model.hidden
     $('.preview img').hidden = !model.hidden
     toggle.setAttribute('aria-pressed', !model.hidden)
     toggle.innerHTML = icon('Rotate3d') + (model.hidden ? ' Ver em 360°' : ' Ver foto')
-    if (!model.hidden && !texture) {
-      // A arte do frasco é carregada só ao pedir o giro, sem depender da meia-lua.
-      texture = new Image()
-      texture.onload = () => {
-        if (canvas.isConnected) rotate(angle)
-      }
-      texture.onerror = () => {
-        if (!canvas.isConnected) return
-        model.hidden = true
-        $('.preview img').hidden = false
-        toggle.setAttribute('aria-pressed', false)
-        toggle.disabled = true
-        toggle.textContent = '360° indisponível'
-      }
-      texture.src = `./images/frasco-${p.id}.webp`
+    if (model.hidden) modelSize.disconnect()
+    else {
+      modelSize.observe(canvas)
+      rotate(angle)
+      flip.focus({ preventScroll: true })
     }
-    rotate(angle)
   }
+  toggle.onclick = () => {
+    if (texture.naturalWidth) return switchView()
+    if (texture.src) return
+    toggle.textContent = 'Carregando…'
+    texture.onload = () => {
+      if (canvas.isConnected && panel.open) switchView()
+    }
+    texture.onerror = () => {
+      toggle.disabled = true
+      toggle.textContent = '360° indisponível'
+    }
+    texture.src = `./images/frasco-${p.id}.webp`
+  }
+  function draw(degrees) {
+    if (!canvas.isConnected || !panel.open || model.hidden) return
+    rendered = degrees
+    drawBottle3D(canvas, texture, p, rendered, volume)
+    reading.hidden = !showsBack(rendered)
+  }
+  const showsBack = (degrees) => Math.abs(Math.abs(degrees % 360) - 180) <= 32
+  modelSize = new ResizeObserver(() => draw(rendered))
+  const sizes = $$('[data-volume]', panel)
+  for (const button of sizes) {
+    button.onclick = () => {
+      volume = Number(button.dataset.volume)
+      sizes.forEach((el) => el.setAttribute('aria-pressed', button === el))
+      $('.buy span').textContent = price(volume)
+      $('.photo-caption').hidden = volume === 200
+      draw(rendered)
+    }
+  }
+  // O alcance do controle é contínuo. Só as setas e o atalho de face interpolam.
+  function rotate(deg, animate = false) {
+    cancelAnimationFrame(frame)
+    angle = deg === 360 ? deg : ((deg % 360) + 360) % 360
+    const back = showsBack(angle)
+    range.value = angle
+    range.setAttribute('aria-valuetext', angle + '°' + (back ? ', verso' : ''))
+    output.value = angle + '°'
+    const action = back ? 'Ver frente' : 'Ver verso'
+    if (flip.textContent !== action) flip.textContent = action
+    if (!animate || reduced.matches) return draw(angle)
+    const from = rendered
+    const distance = ((angle - from + 540) % 360) - 180
+    const start = performance.now()
+    const tick = (time) => {
+      if (!canvas.isConnected || !panel.open) return
+      const progress = reduced.matches ? 1 : Math.min(1, Math.max(0, (time - start) / 270))
+      draw(progress < 1 ? from + distance * (1 - (1 - progress) ** 3) : angle)
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  flip.onclick = () => rotate(showsBack(angle) ? 0 : 180, true)
+  for (const button of $$('[data-rotate]', model))
+    button.onclick = () => rotate(angle + Number(button.dataset.rotate), true)
   range.oninput = () => rotate(Number(range.value))
   let start = 0,
     initial = 0
   canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
     start = e.clientX
-    initial = angle
+    initial = Math.round(rendered)
+    rotate(initial)
   }
   canvas.onpointermove = (e) => {
-    if (canvas.hasPointerCapture(e.pointerId)) rotate(Math.round(initial + (start - e.clientX) * 1.5))
+    if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId)) return
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => rotate(Math.round(initial + (start - e.clientX) * 1.5)))
   }
 }
-// A leitura do controle muda de imediato. Só o desenho interpola os
-// passos das setas. O ponteiro, o teclado e o deslizador têm prioridade.
-let turnFrame,
-  renderedAngle = 0
-function rotate(deg, animate = false) {
-  cancelAnimationFrame(turnFrame)
-  const canvas = $('.model:not([hidden]) canvas', panel)
-  if (!canvas || !panel.open) return
-  angle = deg === 360 ? deg : ((deg % 360) + 360) % 360
-  $('.rotate input').value = angle
-  $('output', panel).value = angle + '°'
-  const from = renderedAngle
-  const distance = ((angle - from + 540) % 360) - 180
-  const start = performance.now()
-  const draw = (time) => {
-    if (!canvas.isConnected || !panel.open) return
-    const progress = animate && !reduced.matches ? Math.min(1, Math.max(0, (time - start) / 270)) : 1
-    renderedAngle = progress < 1 ? from + distance * (1 - (1 - progress) ** 3) : angle
-    drawBottle3D(canvas, texture, selected, renderedAngle, volume)
-    if (progress < 1) turnFrame = requestAnimationFrame(draw)
-  }
-  draw(start)
-}
-window.addEventListener('resize', () => rotate(angle))
 
 function quiz() {
   const step = answers.length
@@ -456,9 +495,12 @@ function bag(restoreFocus) {
         ${discount ? `<p>Subtotal <span>${money(subtotal)}</span></p><p>Desconto do kit <span>− ${money(discount)}</span></p>` : ''}
         <p><strong>Total dos produtos</strong><strong>${money(total)}</strong></p>
       </div>
-      <button class="btn" id="order">${icon('Copy')} Copiar pedido para WhatsApp</button>
+      <a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText(cart))}" target="_blank" rel="noopener noreferrer">Abrir pedido no WhatsApp ${icon('ArrowUpRight')}</a>
+      <div class="cart-actions">
+        <button class="text-link" id="order">${icon('Copy')} Copiar pedido</button>
+        <button class="text-link" data-close>Continuar comprando</button>
+      </div>
       <p id="copied" role="status"></p>
-      <button class="text-link" data-close>Continuar comprando</button>
     </div>`,
     restoreFocus,
   )
@@ -500,6 +542,7 @@ document.addEventListener('click', (event) => {
   const target = event.target.closest('button, a')
   if (!target) return
   const data = target.dataset
+  if (target.matches('a[target="_blank"]')) return
   if (target === trigger) return dropdown(menu.hidden)
   if (target.closest('.nav-drop')) {
     dropdown(false)
@@ -537,14 +580,6 @@ document.addEventListener('click', (event) => {
     sync()
     if (panel.open && panel.dataset.view === 'saved') favorites()
   }
-  if (data.volume) {
-    volume = Number(data.volume)
-    $$('[data-volume]').forEach((el) => el.setAttribute('aria-pressed', target === el))
-    $('.buy span').textContent = price(volume)
-    $('.photo-caption').hidden = volume === 200
-    rotate(angle)
-  }
-  if (data.rotate) rotate(angle + Number(data.rotate), true)
   if (data.add || data.buy) {
     add(data.add || data.buy, data.add ? 200 : volume)
     bag()
@@ -585,6 +620,8 @@ mobile.addEventListener('change', () => dropdown(false))
 
 // A ficha tem um endereço compartilhável e conserva a posição e os filtros da vitrine.
 function leaveProduct() {
+  modelSize?.disconnect()
+  modelSize = undefined
   if (!location.hash.startsWith('#produto/')) return
   if (history.state?.fromShop) history.back()
   else {

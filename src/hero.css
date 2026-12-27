@@ -1,0 +1,317 @@
+/* A luz, a água e as notas têm planos próprios. Só a cena recebe o gesto. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: color-mix(in srgb, var(--tint) 55%, var(--cream));
+  transition: background-color 500ms ease;
+  --rose: #763348;
+}
+.hero-garden,
+.hero-silk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-garden {
+  background: url('/images/jardim.webp') center / cover;
+  mask-image: linear-gradient(105deg, #0007, #0002 25%, #000 65%);
+  mix-blend-mode: luminosity;
+  opacity: 0.84;
+}
+.hero[data-scent='belle-ame'] .hero-garden {
+  mix-blend-mode: normal;
+}
+.hero[data-scent='noir-velvet'],
+[data-theme='dark'] .hero {
+  background-color: color-mix(in srgb, var(--tint) 24%, #200c17);
+  color: #fff9f4;
+  --rose: #ffd5ce;
+  --action: #ffede4;
+  --contrast: #361724;
+}
+.hero[data-scent='noir-velvet'] .hero-garden,
+[data-theme='dark'] .hero .hero-garden {
+  mix-blend-mode: luminosity;
+  opacity: 0.32;
+}
+.hero-in {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  grid-template-rows: 1fr auto;
+  min-height: clamp(486px, min(47vw, 100svh - var(--header) - 66px), 760px);
+  padding-block: clamp(36px, 4vw, 68px);
+  align-items: center;
+}
+.hero .copy {
+  position: relative;
+  z-index: 1;
+  padding-block: 24px;
+}
+.hero .eyebrow {
+  font-size: 12px;
+  font-weight: 550;
+  gap: 14px;
+  letter-spacing: 0.16em;
+}
+.hero h1 {
+  font-variation-settings: 'opsz' 14;
+  font-size: min(8.6vw, 132px);
+  white-space: nowrap;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  min-height: min(8.6vw, 132px);
+  display: flex;
+  align-items: center;
+  gap: 0.21em;
+  margin: 24px 0 26px -0.035em;
+}
+.hero[data-scent='doux-pistacchio'] h1 {
+  font-size: min(6.1vw, 92px);
+}
+.hero .intro {
+  max-width: 23em;
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.45;
+  min-height: 2.9em;
+  text-wrap: pretty;
+}
+.hero-actions,
+.hero-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+}
+.hero-actions {
+  margin-top: 32px;
+}
+.hero .btn {
+  min-width: 188px;
+}
+.hero-controls {
+  grid-column: 1;
+  gap: 16px;
+}
+.hero-track {
+  position: relative;
+  height: 1px;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  width: 140px;
+}
+.hero-track:before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: calc(100% / var(--total));
+  height: 2px;
+  background: currentColor;
+  translate: calc(100% * var(--index)) 0;
+  transition: translate 0.45s var(--motion);
+}
+.hero .round:active {
+  transform: scale(0.95);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero .round:hover {
+    background: #fff4;
+    border-color: currentColor;
+  }
+}
+.hero-scene {
+  grid-area: 1 / 2 / -1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hero-scene:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero.in-view :is(.hero-bottle, .hero-splash, .hero-notes) {
+    will-change: transform;
+  }
+}
+.hero-stage {
+  position: absolute;
+  height: 97%;
+  aspect-ratio: 1;
+  max-height: 42vw;
+  pointer-events: none;
+}
+.hero-stage:before {
+  content: '';
+  position: absolute;
+  inset: auto 7% -3% 21%;
+  height: 8%;
+  background: radial-gradient(ellipse, #5e2d2699, transparent 68%);
+}
+.hero-bottle {
+  height: 100%;
+  width: auto;
+  position: relative;
+  margin: auto;
+  filter: drop-shadow(9px 13px 10px #5b2c242f);
+}
+.hero-notes {
+  position: absolute;
+  bottom: -4%;
+  right: -2%;
+  width: 45%;
+  height: auto;
+  filter: drop-shadow(5px 8px 6px #491c192b);
+}
+.hero-bottle.catalog-photo {
+  border-radius: 50% 50% 6px 6px;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+}
+.catalog-photo + .hero-notes {
+  display: none;
+}
+.hero-splash {
+  position: absolute;
+  inset: 3% -19% 6%;
+  background: url('/images/meia-lua.webp') center / contain no-repeat;
+}
+@media (max-width: 1100px) {
+  .links {
+    gap: 16px;
+  }
+  .hero .btn {
+    min-width: 0;
+    gap: 12px;
+    padding-inline: 16px;
+  }
+  .hero .intro {
+    max-width: 94%;
+  }
+}
+@media (max-width: 810px) {
+  .hero .text-link svg {
+    display: none;
+  }
+  .links {
+    gap: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .hero-in {
+    display: grid;
+    grid-template: auto auto / 1fr;
+    min-height: 0;
+    padding-block: 24px 36px;
+    gap: 24px;
+  }
+  .hero-garden {
+    background-position: 68% center;
+    height: 65%;
+    mask-image: linear-gradient(black 62%, transparent);
+  }
+  .hero-silk {
+    height: 68%;
+    mask-image: linear-gradient(black 60%, transparent);
+  }
+  .hero-scene,
+  .hero-controls {
+    grid-area: 1 / 1;
+  }
+  .hero-scene {
+    height: clamp(150px, min(86vw, 100svh - var(--dock) - 416px), 410px);
+  }
+  .hero-stage {
+    max-height: 77vw;
+    height: 96%;
+  }
+  .hero-controls {
+    position: relative;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .hero .round {
+    pointer-events: auto;
+    top: 4vw;
+    color: #45212e;
+    background: #fff9f3d9;
+    border: none;
+  }
+  .hero-track {
+    display: none;
+  }
+  .hero .copy {
+    text-align: center;
+    padding: 0;
+  }
+  .hero .eyebrow {
+    justify-content: center;
+    font-size: 10.5px;
+  }
+  .hero .eyebrow:before {
+    display: none;
+  }
+  .hero h1 {
+    font-size: min(16vw, 78px);
+    min-height: min(16vw, 78px);
+    justify-content: center;
+    margin: 14px auto;
+  }
+  .hero[data-scent='doux-pistacchio'] h1 {
+    font-size: min(12vw, 60px);
+  }
+  .hero .intro {
+    margin: auto;
+    max-width: min(100%, 24em);
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .hero-actions {
+    justify-content: center;
+    margin-top: 22px;
+    gap: 24px;
+  }
+  .hero .btn {
+    min-height: 48px;
+  }
+}
+@media (max-width: 700px) and (max-height: 710px) {
+  .hero-scene {
+    height: clamp(145px, 100svh - var(--dock) - 354px, 280px);
+  }
+  .hero-in {
+    padding-block: 12px 18px;
+    gap: 18px;
+  }
+  .hero h1,
+  .hero[data-scent='doux-pistacchio'] h1 {
+    font-size: min(12vw, 46px);
+    min-height: 46px;
+    margin: 9px auto;
+  }
+  .hero-actions {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 359px) {
+  .hero .intro {
+    min-height: 4.35em;
+  }
+  .hero-actions {
+    gap: 16px;
+  }
+  .hero .btn {
+    padding-inline: 12px;
+  }
+}
+@media (min-width: 701px) and (max-width: 810px) {
+  .hero .intro {
+    min-height: 4.35em;
+  }
+}

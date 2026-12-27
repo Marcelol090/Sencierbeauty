@@ -6,6 +6,7 @@ export const VOLUMES = {
 }
 
 export const FREE_SHIPPING = 14900
+export const WHATSAPP = '556296607121'
 
 export const PRODUCTS = [
   {

@@ -1,4 +1,5 @@
-import { SCENTS, VOLUMES, money } from './catalog.js'
+import { PRODUCTS, SCENTS, VOLUMES, money } from './catalog.js'
+import { createSilk } from './silk.js'
 import { play, reduced, transitionIn } from './motion.js'
 import { makeSpray } from './spray.js'
 
@@ -57,6 +58,107 @@ function swipe(root, done, move = () => {}) {
   }
   root.addEventListener('pointerup', finish)
   root.addEventListener('pointercancel', finish)
+}
+
+function startCover() {
+  const hero = $('.hero')
+  const scene = $('.hero-scene')
+  let bottle = $('.hero-bottle')
+  let notes = $('.hero-notes')
+  const water = $('.hero-splash')
+  const track = $('.hero-track')
+  const title = $('#hero-title')
+  const [prev, next] = all('.hero-controls button')
+  let current = 0
+  track.style.setProperty('--total', PRODUCTS.length)
+
+  // Se faltar o recorte transparente, use a foto da vitrine.
+  function fallback(event) {
+    if (event && event.target !== bottle) return
+    bottle.onerror = null
+    bottle.classList.add('catalog-photo')
+    bottle.src = picture(PRODUCTS[current].id)
+  }
+  bottle.onerror = fallback
+  if (bottle.complete && !bottle.naturalWidth) fallback()
+  const hideNotes = (event) => (event.target.hidden = true)
+  notes.onerror = hideNotes
+  if (notes.complete && !notes.naturalWidth) notes.hidden = true
+
+  function change(direction) {
+    bottle.style.removeProperty('translate')
+    current = (current + direction + PRODUCTS.length) % PRODUCTS.length
+    const p = PRODUCTS[current]
+    hero.dataset.scent = p.id
+    track.style.setProperty('--index', current)
+    const [first, second] = p.name.split(' ')
+    title.textContent = first
+    if (second) {
+      const word = document.createElement('em')
+      word.textContent = second
+      title.append(' ', word)
+    }
+    $('.eyebrow', hero).textContent = 'Body splash ' + p.family.toLowerCase()
+    $('.intro', hero).textContent = p.desc
+    $('.btn', hero).dataset.product = p.id
+    if (!direction) return
+    // Troque também os elementos para não mostrar o rótulo anterior na rede lenta.
+    const nextBottle = bottle.cloneNode()
+    const nextNotes = notes.cloneNode()
+    nextBottle.classList.remove('catalog-photo')
+    nextBottle.onerror = fallback
+    nextNotes.hidden = false
+    nextNotes.onerror = hideNotes
+    nextBottle.src = picture('frasco-' + p.id)
+    nextNotes.src = picture('notas-' + p.id)
+    bottle.replaceWith(nextBottle)
+    notes.replaceWith(nextNotes)
+    bottle = nextBottle
+    notes = nextNotes
+    transitionIn(bottle, { x: direction * 36, duration: 510 })
+    transitionIn(notes, { x: direction * 70, y: 14, duration: 730 })
+    transitionIn(title, { x: direction * 10, duration: 340 })
+    play(water, [{ transform: `rotate(${-12 * direction}deg) scale(.84)` }, { transform: 'none' }], 780)
+  }
+  change(0)
+  prev.onclick = () => change(-1)
+  next.onclick = () => change(1)
+  arrows(hero, change)
+  swipe(
+    scene,
+    (dx) => change(-Math.sign(dx)),
+    (dx) => {
+      if (!reduced.matches) bottle.style.translate = clamp(dx, -60, 60) + 'px 0'
+    },
+  )
+
+  const light = createSilk($('.hero-silk'))
+  let height = hero.offsetHeight,
+    frame
+  function draw() {
+    frame = undefined
+    const t = reduced.matches ? 0 : clamp(scrollY / height)
+    water.style.translate = `0 ${t * 28}%`
+    water.style.rotate = -t * 19 + 'deg'
+    bottle.style.rotate = t * 14 + 'deg'
+    notes.style.translate = `${t * 40}% ${t * 22}%`
+    light(t)
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw)
+  }
+  new ResizeObserver(() => {
+    height = hero.offsetHeight
+    schedule()
+  }).observe(hero)
+  new IntersectionObserver(([entry]) => {
+    hero.classList.toggle('in-view', entry.isIntersecting)
+    if (entry.isIntersecting) {
+      window.addEventListener('scroll', schedule, { passive: true })
+      schedule()
+    } else window.removeEventListener('scroll', schedule)
+  }).observe(hero)
+  reduced.addEventListener('change', schedule)
 }
 
 function makeWheel(select, options) {
@@ -209,6 +311,7 @@ function makeWheel(select, options) {
 // A rolagem da página só acompanha os frascos depois da abertura explícita.
 // Telas baixas e movimento reduzido usam somente os controles manuais.
 export function startExperience(icon) {
+  startCover()
   const region = $('#composicoes')
   const stage = $('.story')
   const toggle = $('#toggle-wheel')
@@ -259,7 +362,9 @@ export function startExperience(icon) {
     const value = Math.sin(Math.PI * position)
     stage.style.setProperty('--drift', value.toFixed(4))
   }
-  function follow() {
+  // Meça quadros consecutivos, não o intervalo entre gestos de rolagem.
+  let slowFrames = 0
+  function follow(time) {
     frame = undefined
     if (region.hidden || reduced.matches) return
     const distance = header.offsetHeight - region.getBoundingClientRect().top
@@ -269,6 +374,12 @@ export function startExperience(icon) {
       return
     }
     const position = clamp(distance / step, 0, count - 1)
+    if (distance >= 0 && distance < step * (count - 1) && !region.classList.contains('lightweight')) {
+      requestAnimationFrame((next) => {
+        slowFrames = next - time > 28 ? slowFrames + 1 : 0
+        if (slowFrames >= 3) region.classList.add('lightweight')
+      })
+    }
     drift(position)
     const i = Math.round(position)
     if (current !== i) show(i)

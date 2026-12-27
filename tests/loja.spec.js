@@ -21,9 +21,9 @@ test.afterEach(async ({ page }) => {
 })
 
 test('abertura, navegação e filtros da vitrine', async ({ page, isMobile }) => {
-  await expect(page.locator('.hero a, .hero button')).toHaveCount(1)
+  await expect(page.locator('.hero .btn')).toHaveAccessibleName('Ver produto')
   await expect(page.locator('.hero a')).toHaveAccessibleName('Ver fragrâncias')
-  await expect(page.locator('.hero .intro')).toContainText('Body splash')
+  await expect(page.locator('.hero .eyebrow')).toContainText('Body splash')
   await expect(page.locator('.hero a')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('#composicoes')).toBeHidden()
   await expect(page.locator('.copy .btn svg')).toBeVisible()
@@ -129,6 +129,9 @@ test('kits, quantidade, frete, remoção e cópia para WhatsApp', async ({ page,
   await page.locator('#order').click()
   await expect(page.locator('#copied')).toContainText('Pedido copiado!')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
+  const link = new URL(await page.locator('.cart-footer a').getAttribute('href'))
+  expect(link.origin + link.pathname).toBe('https://wa.me/556296607121')
+  expect(link.searchParams.get('text')).toBe(copied.replaceAll('\r\n', '\n'))
   for (const term of [
     'Belle Âme',
     'Libéra',
@@ -296,6 +299,7 @@ test('arraste e teclado na meia-lua, giro na ficha do produto', async ({ page, i
   await expect(page.locator('.story')).toBeInViewport({ ratio: 0.99 })
   const wheel = page.locator('.wheel')
   const drag = async (locator) => {
+    await expect(locator).toBeVisible()
     const box = await locator.boundingBox()
     const x = Math.round(box.x + box.width * 0.5),
       y = Math.round(box.y + box.height * 0.5)
@@ -405,7 +409,7 @@ test('comparar doces e comprar pela vitrine com a meia-lua fechada', async ({
   await expect(page.locator('.detail dd').last()).toContainText('Baunilha')
   await expect(page.locator('.buy')).toContainText('64,90')
   await expect(page.locator('.buy')).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('canvas')).toBeHidden()
+  await expect(page.locator('dialog canvas')).toBeHidden()
   await activate(page.locator('.buy'))
   await expect(page.locator('.cart-item')).toContainText('Belle Âme')
   await expect(page).toHaveURL(/#colecao$/)
@@ -418,7 +422,7 @@ test('comparar doces e comprar pela vitrine com a meia-lua fechada', async ({
   await expect(page.locator('.flacon')).toHaveCount(0)
   expect(
     await page.evaluate(() =>
-      performance.getEntriesByType('resource').some((e) => e.name.includes('/frasco-')),
+      performance.getEntriesByType('resource').some((e) => /\/frasco-(?!belle-ame)/.test(e.name)),
     ),
   ).toBe(false)
 })
@@ -561,14 +565,7 @@ test('o link de composições abre as seis cenas sem baixar a névoa com movimen
   const assets = () =>
     page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name.split('/').pop()))
   const before = await assets()
-  for (const file of [
-    'luz.webp',
-    'acentos.webp',
-    'acordes.webp',
-    'botanica.webp',
-    'meia-lua.webp',
-    'nevoa.webp',
-  ])
+  for (const file of ['luz.webp', 'acentos.webp', 'acordes.webp', 'botanica.webp', 'nevoa.webp'])
     expect(before).not.toContain(file)
   await page.goto('/#composicoes')
   const stage = page.locator('.story')
