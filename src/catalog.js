@@ -191,10 +191,4 @@ const previews = [
   },
 ]
 
-export const SCENTS = [
-  product('noir-velvet'),
-  product('belle-ame'),
-  product('libera'),
-  product('doux-pistacchio'),
-  ...previews,
-]
+export const SCENTS = [...PRODUCTS, ...previews]

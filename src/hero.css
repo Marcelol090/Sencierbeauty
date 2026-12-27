@@ -1,317 +1,440 @@
-/* A luz, a água e as notas têm planos próprios. Só a cena recebe o gesto. */
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  background: color-mix(in srgb, var(--tint) 55%, var(--cream));
-  transition: background-color 500ms ease;
-  --rose: #763348;
+/* O percurso tem cinco intervalos e uma única cena no topo. */
+#composicoes {
+  --pane: calc(100svh - var(--header) - var(--dock, 0px));
+  --step: clamp(225px, 38svh, 396px);
+  height: calc(var(--pane) + 5 * var(--step));
 }
-.hero-garden,
+.story {
+  position: sticky;
+  top: var(--header);
+  height: var(--pane);
+  overflow: clip;
+  isolation: isolate;
+  --scene-ink: #391b27;
+  --rose: #77364c;
+  --contrast: #fff9f2;
+  --action: #42202f;
+  color: var(--scene-ink);
+  background-color: color-mix(in srgb, var(--tint) 58%, #fff9ef);
+  transition:
+    background-color 0.46s ease,
+    color 0.28s ease;
+}
+.story[data-scent='noir-velvet'],
+[data-theme='dark'] .story {
+  --scene-ink: #fff9f3;
+  --rose: #ffdfd2;
+  --contrast: #311221;
+  --action: #fff1e7;
+  background-color: color-mix(in srgb, var(--tint) 26%, #1d0814);
+}
+.garden,
 .hero-silk {
   position: absolute;
   inset: 0;
+  z-index: -1;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: -1;
 }
-.hero-garden {
-  background: url('/images/jardim.webp') center / cover;
-  mask-image: linear-gradient(105deg, #0007, #0002 25%, #000 65%);
+.garden {
+  background: url('/images/luz.webp') center / 100% 100%;
   mix-blend-mode: luminosity;
-  opacity: 0.84;
+  opacity: 0.65;
+  transition:
+    opacity 0.42s,
+    transform 0.5s ease-out;
 }
-.hero[data-scent='belle-ame'] .hero-garden {
-  mix-blend-mode: normal;
+.story[data-scent='noir-velvet'] .garden,
+[data-theme='dark'] .garden {
+  opacity: 0.21;
 }
-.hero[data-scent='noir-velvet'],
-[data-theme='dark'] .hero {
-  background-color: color-mix(in srgb, var(--tint) 24%, #200c17);
-  color: #fff9f4;
-  --rose: #ffd5ce;
-  --action: #ffede4;
-  --contrast: #361724;
+.hero-silk {
+  opacity: 0.95;
 }
-.hero[data-scent='noir-velvet'] .hero-garden,
-[data-theme='dark'] .hero .hero-garden {
-  mix-blend-mode: luminosity;
-  opacity: 0.32;
-}
-.hero-in {
+.story-frame {
+  height: 100%;
   display: grid;
-  grid-template-columns: 48% 52%;
-  grid-template-rows: 1fr auto;
-  min-height: clamp(486px, min(47vw, 100svh - var(--header) - 66px), 760px);
-  padding-block: clamp(36px, 4vw, 68px);
-  align-items: center;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding-block: clamp(32px, 6svh, 76px) clamp(24px, 4svh, 52px);
+  gap: clamp(16px, 4svh, 46px);
 }
-.hero .copy {
+.story-content {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 28% 44% 28%;
+}
+.story-primary,
+.pyramid {
   position: relative;
   z-index: 1;
-  padding-block: 24px;
 }
-.hero .eyebrow {
-  font-size: 12px;
-  font-weight: 550;
-  gap: 14px;
-  letter-spacing: 0.16em;
-}
-.hero h1 {
-  font-variation-settings: 'opsz' 14;
-  font-size: min(8.6vw, 132px);
-  white-space: nowrap;
+.scent-name {
+  font-size: clamp(62px, 6.95vw, 108px);
   font-weight: 400;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.048em;
   line-height: 1;
-  min-height: min(8.6vw, 132px);
-  display: flex;
-  align-items: center;
-  gap: 0.21em;
-  margin: 24px 0 26px -0.035em;
 }
-.hero[data-scent='doux-pistacchio'] h1 {
-  font-size: min(6.1vw, 92px);
+.scent-name em {
+  display: block;
+  font-weight: 400;
 }
-.hero .intro {
-  max-width: 23em;
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.45;
-  min-height: 2.9em;
-  text-wrap: pretty;
+.story[data-scent='doux-pistacchio'] .scent-name,
+.story[data-scent='ambre-caramel'] .scent-name {
+  font-size: min(5.2vw, 82px);
 }
-.hero-actions,
-.hero-controls {
-  display: flex;
-  align-items: center;
-  gap: clamp(16px, 2vw, 32px);
+.family {
+  margin-top: 22px;
+  font-size: clamp(16px, 1.23vw, 19px);
+  line-height: 1.35;
+  text-wrap: balance;
 }
-.hero-actions {
-  margin-top: 32px;
+.story-action .btn {
+  margin-top: 30px;
+  font-size: 16px;
+  gap: 24px;
 }
-.hero .btn {
-  min-width: 188px;
+.story-action .btn span {
+  font-variant-numeric: tabular-nums;
 }
-.hero-controls {
-  grid-column: 1;
-  gap: 16px;
+.skip-wheel {
+  margin-top: 12px;
+  text-decoration: none;
+  gap: 8px;
 }
-.hero-track {
-  position: relative;
-  height: 1px;
-  background: color-mix(in srgb, currentColor 26%, transparent);
-  width: 140px;
+.skip-wheel svg {
+  transition: transform 250ms ease;
 }
-.hero-track:before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  width: calc(100% / var(--total));
-  height: 2px;
-  background: currentColor;
-  translate: calc(100% * var(--index)) 0;
-  transition: translate 0.45s var(--motion);
+.skip-wheel:hover svg {
+  transform: translateY(3px);
 }
-.hero .round:active {
-  transform: scale(0.95);
-}
-@media (hover: hover) and (pointer: fine) {
-  .hero .round:hover {
-    background: #fff4;
-    border-color: currentColor;
-  }
-}
-.hero-scene {
-  grid-area: 1 / 2 / -1;
-  position: relative;
+.orbit {
   display: grid;
-  place-items: center;
-  align-self: stretch;
-  touch-action: pan-y pinch-zoom;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.hero-scene:active {
-  cursor: grabbing;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero.in-view :is(.hero-bottle, .hero-splash, .hero-notes) {
-    will-change: transform;
-  }
-}
-.hero-stage {
-  position: absolute;
-  height: 97%;
-  aspect-ratio: 1;
-  max-height: 42vw;
-  pointer-events: none;
-}
-.hero-stage:before {
-  content: '';
-  position: absolute;
-  inset: auto 7% -3% 21%;
-  height: 8%;
-  background: radial-gradient(ellipse, #5e2d2699, transparent 68%);
-}
-.hero-bottle {
-  height: 100%;
-  width: auto;
   position: relative;
-  margin: auto;
-  filter: drop-shadow(9px 13px 10px #5b2c242f);
+  height: 100%;
+  min-height: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
-.hero-notes {
-  position: absolute;
-  bottom: -4%;
-  right: -2%;
-  width: 45%;
-  height: auto;
-  filter: drop-shadow(5px 8px 6px #491c192b);
+.composition {
+  --depth-x: 0px;
+  --depth-y: 0px;
+  --drift: 0;
+  height: min(88%, 35vw, 540px);
 }
-.hero-bottle.catalog-photo {
-  border-radius: 50% 50% 6px 6px;
+.flacons {
+  transform-origin: 50% 90%;
+}
+.flacon {
+  visibility: hidden;
+}
+.flacon:first-child {
+  visibility: visible;
+}
+.flacon.catalog-photo {
   aspect-ratio: 4/5;
+  height: 85%;
+  top: 8%;
+}
+.flacon.catalog-photo img {
+  border-radius: 50% 50% 4px 4px;
   object-fit: cover;
 }
-.catalog-photo + .hero-notes {
-  display: none;
-}
-.hero-splash {
+.controls {
   position: absolute;
-  inset: 3% -19% 6%;
-  background: url('/images/meia-lua.webp') center / contain no-repeat;
+  inset: 50% -1% auto;
+  display: flex;
+  justify-content: space-between;
+  translate: 0 -50%;
+  pointer-events: none;
+  z-index: 3;
 }
-@media (max-width: 1100px) {
-  .links {
-    gap: 16px;
-  }
-  .hero .btn {
-    min-width: 0;
-    gap: 12px;
-    padding-inline: 16px;
-  }
-  .hero .intro {
-    max-width: 94%;
+.controls button {
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--contrast) 52%, transparent);
+  border: none;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+.controls button:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) {
+  .controls button:hover {
+    background: var(--contrast);
   }
 }
-@media (max-width: 810px) {
-  .hero .text-link svg {
-    display: none;
+.pyramid {
+  padding-left: clamp(22px, 4vw, 66px);
+}
+.pyramid div + div {
+  margin-top: clamp(20px, 3.7svh, 44px);
+}
+.pyramid dt {
+  font: 450 clamp(23px, 2vw, 32px)/1.25 var(--display);
+  letter-spacing: -0.035em;
+}
+.pyramid dd {
+  color: inherit;
+  font-size: clamp(15px, 1.13vw, 18px);
+  line-height: 1.42;
+  margin-top: 5px;
+  text-wrap: pretty;
+}
+.scent-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  color: var(--scene-ink);
+}
+.scent-list button {
+  min-height: 52px;
+  font-size: clamp(14px, 1.18vw, 18px);
+  position: relative;
+}
+.scent-list button:before,
+.scent-list button:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.26;
+}
+.scent-list button:after {
+  height: 2px;
+  opacity: 1;
+  transform: scaleX(0);
+  transition: transform 0.44s var(--motion);
+}
+.scent-list [aria-pressed='true']:after {
+  transform: scaleX(1);
+}
+@media (hover: hover) {
+  .scent-list button:hover:before {
+    opacity: 0.8;
   }
-  .links {
-    gap: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story.in-view :is(.flacons, .crescent, .ingredients, .accord.current span) {
+    will-change: transform;
+  }
+  .in-view .accord.current span::before {
+    animation: float-note 5.4s ease-in-out infinite alternate;
+  }
+  .in-view .accord.current .heart::before {
+    animation-delay: -3.6s;
+  }
+  .in-view .accord.current .base-note::before {
+    animation-delay: -1.9s;
+  }
+  @keyframes float-note {
+    from {
+      translate: 0 -7%;
+      rotate: -5deg;
+    }
+    to {
+      translate: 0 9%;
+      rotate: 6deg;
+    }
+  }
+  .in-view .crescent {
+    animation: water 7s ease-in-out infinite alternate;
+  }
+  @keyframes water {
+    from {
+      rotate: -4deg;
+      scale: 0.97;
+    }
+    to {
+      rotate: 5deg;
+      scale: 1.025;
+    }
+  }
+}
+@media (min-width: 701px) {
+  .scent-name {
+    min-height: min(13.9vw, 216px);
+    align-content: center;
+  }
+  .family {
+    min-height: 2.7em;
+    margin-top: 12px;
+  }
+  .story-action {
+    min-height: 74px;
+  }
+  .story-action .btn {
+    margin-top: 16px;
+  }
+  .controls {
+    inset-inline: -4%;
+  }
+}
+@media (max-width: 1050px) {
+  .story-action .btn {
+    font-size: 14px;
+    gap: 14px;
+    padding-inline: 14px;
+  }
+  .scent-name {
+    font-size: 6.9vw;
+  }
+  .pyramid {
+    padding-left: 2vw;
+  }
+  .pyramid dd {
+    font-size: 14px;
+  }
+  .scent-list button {
+    font-size: 13px;
   }
 }
 @media (max-width: 700px) {
-  .hero-in {
-    display: grid;
-    grid-template: auto auto / 1fr;
-    min-height: 0;
-    padding-block: 24px 36px;
-    gap: 24px;
+  .story-frame {
+    padding-block: 14px 10px;
+    gap: 8px;
   }
-  .hero-garden {
-    background-position: 68% center;
-    height: 65%;
-    mask-image: linear-gradient(black 62%, transparent);
-  }
-  .hero-silk {
-    height: 68%;
-    mask-image: linear-gradient(black 60%, transparent);
-  }
-  .hero-scene,
-  .hero-controls {
-    grid-area: 1 / 1;
-  }
-  .hero-scene {
-    height: clamp(150px, min(86vw, 100svh - var(--dock) - 416px), 410px);
-  }
-  .hero-stage {
-    max-height: 77vw;
-    height: 96%;
-  }
-  .hero-controls {
-    position: relative;
-    justify-content: space-between;
-    pointer-events: none;
-  }
-  .hero .round {
-    pointer-events: auto;
-    top: 4vw;
-    color: #45212e;
-    background: #fff9f3d9;
-    border: none;
-  }
-  .hero-track {
-    display: none;
-  }
-  .hero .copy {
+  .story-content {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 10px;
     text-align: center;
+  }
+  .story-primary {
+    display: contents;
+  }
+  .story-copy,
+  .orbit,
+  .pyramid {
+    grid-column: 1/-1;
+  }
+  .story-copy {
+    grid-row: 1;
+  }
+  .scent-name,
+  .story[data-scent='ambre-caramel'] .scent-name,
+  .story[data-scent='doux-pistacchio'] .scent-name {
+    font-size: clamp(32px, 11.3vw, 56px);
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .scent-name em {
+    display: inline;
+  }
+  .family {
+    margin-top: 5px;
+    font-size: 15px;
+  }
+  .orbit {
+    grid-row: 2;
+  }
+  .composition {
+    height: min(86%, 74vw, 370px);
+  }
+  .controls {
+    inset-inline: 0;
+  }
+  .controls button {
+    background: color-mix(in srgb, var(--contrast) 82%, transparent);
+  }
+  .pyramid {
+    grid-row: 3;
     padding: 0;
+    text-align: left;
+    margin: auto;
+    width: min(100%, 440px);
   }
-  .hero .eyebrow {
-    justify-content: center;
-    font-size: 10.5px;
+  .pyramid div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: 5px;
+    align-items: baseline;
   }
-  .hero .eyebrow:before {
+  .pyramid div + div {
+    margin-top: 6px;
+  }
+  .pyramid dt {
+    font:
+      550 14px/1.34 Archivo,
+      sans-serif;
+    letter-spacing: normal;
+  }
+  .pyramid dd {
+    font-size: 14px;
+    line-height: 1.35;
+    margin: 0;
+  }
+  .story-action,
+  .skip-wheel {
+    grid-row: 4;
+  }
+  .story-action {
+    grid-column: 1;
+    justify-self: end;
+  }
+  .story-action .btn {
+    margin: 0;
+    min-height: 46px;
+    padding-inline: 12px;
+    white-space: nowrap;
+    gap: 10px;
+  }
+  .skip-wheel {
+    grid-column: 2;
+    margin: 0;
+    justify-self: center;
+    font-size: 14px;
+  }
+  .story:has(.story-action a[hidden]) .skip-wheel {
+    grid-column: 1/-1;
+  }
+  .scent-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .scent-list button {
+    min-height: 44px;
+    font-size: clamp(12px, 3.25vw, 14px);
+  }
+  .scent-list button:before {
     display: none;
   }
-  .hero h1 {
-    font-size: min(16vw, 78px);
-    min-height: min(16vw, 78px);
-    justify-content: center;
-    margin: 14px auto;
-  }
-  .hero[data-scent='doux-pistacchio'] h1 {
-    font-size: min(12vw, 60px);
-  }
-  .hero .intro {
-    margin: auto;
-    max-width: min(100%, 24em);
-    font-size: 16px;
-    text-wrap: balance;
-  }
-  .hero-actions {
-    justify-content: center;
-    margin-top: 22px;
-    gap: 24px;
-  }
-  .hero .btn {
-    min-height: 48px;
+  .scent-list button:after {
+    inset-inline: 14%;
+    bottom: 3px;
   }
 }
-@media (max-width: 700px) and (max-height: 710px) {
-  .hero-scene {
-    height: clamp(145px, 100svh - var(--dock) - 354px, 280px);
+@media (max-width: 700px) and (max-height: 749px) {
+  .pyramid {
+    display: none;
   }
-  .hero-in {
-    padding-block: 12px 18px;
-    gap: 18px;
+  .story-content {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 4px;
   }
-  .hero h1,
-  .hero[data-scent='doux-pistacchio'] h1 {
-    font-size: min(12vw, 46px);
-    min-height: 46px;
-    margin: 9px auto;
-  }
-  .hero-actions {
-    margin-top: 14px;
+  .story-action,
+  .skip-wheel {
+    grid-row: 3;
   }
 }
 @media (max-width: 359px) {
-  .hero .intro {
-    min-height: 4.35em;
+  .story-action .btn {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 8px;
   }
-  .hero-actions {
-    gap: 16px;
+  .skip-wheel svg {
+    display: none;
   }
-  .hero .btn {
-    padding-inline: 12px;
+  .scent-list button {
+    font-size: 11.8px;
   }
 }
-@media (min-width: 701px) and (max-width: 810px) {
-  .hero .intro {
-    min-height: 4.35em;
-  }
+#composicoes.manual {
+  height: auto;
+}
+#composicoes.manual .story {
+  position: relative;
+  top: auto;
+  height: max(480px, var(--pane));
 }

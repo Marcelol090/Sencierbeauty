@@ -1,4 +1,4 @@
-import { reduced } from './motion.js'
+import { reduced, onMotionChange } from './motion.js'
 
 // Um triângulo cobre o visor inteiro. O fundo e os frascos continuam no DOM.
 const vertex = `#version 300 es
@@ -133,7 +133,7 @@ export function createSilk(canvas) {
   canvas.addEventListener('webglcontextrestored', refresh)
   document.addEventListener('visibilitychange', refresh)
   if (panel) new MutationObserver(refresh).observe(panel, { attributeFilter: ['open'] })
-  reduced.addEventListener('change', refresh)
+  onMotionChange(refresh)
   new ResizeObserver(refresh).observe(canvas)
   new IntersectionObserver((entries) => {
     visible = entries.at(-1).isIntersecting

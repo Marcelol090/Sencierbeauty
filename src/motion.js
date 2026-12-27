@@ -1,7 +1,11 @@
 // Nenhuma informação espera a animação terminar para ficar disponível.
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+// Separe a notificação de mudança das leituras de matches feitas a
+// cada quadro. Assim os controles e o parallax retomam juntos.
+const changes = matchMedia(reduced.media)
+export const onMotionChange = (listener) => changes.addEventListener('change', listener)
 const running = new Map()
-reduced.addEventListener('change', () => {
+onMotionChange(() => {
   if (reduced.matches) for (const animation of running.values()) animation.cancel()
 })
 

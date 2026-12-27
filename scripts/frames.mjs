@@ -28,13 +28,13 @@ try {
     })
     await page.goto(process.argv[2] || 'http://127.0.0.1:4173')
     await page.evaluate(() => document.fonts.ready)
-    for (const section of ['Capa', 'Meia-lua', '360°']) {
+    for (const section of ['Meia-lua', 'Vitrine', '360°']) {
       if (section === 'Meia-lua') {
-        await page.click('#toggle-wheel')
         await page.locator('.flacon img').evaluateAll((imgs) => Promise.all(imgs.map((i) => i.decode())))
       }
+      if (section === 'Vitrine') await page.click('.skip-wheel')
       if (section === '360°') {
-        await page.click('.story-action [data-product]')
+        await page.click('.portrait[data-product="belle-ame"]')
         await page.click('.view-toggle')
         await page.waitForSelector('dialog canvas')
       }
@@ -42,12 +42,11 @@ try {
       const stats = await page.evaluate(async (name) => {
         const section = document.querySelector('#composicoes')
         const range = document.querySelector('.rotate input')
-        const top =
-          name === 'Meia-lua' ? section.offsetTop - document.querySelector('.masthead').offsetHeight : 0
+        const top = name === 'Vitrine' ? window.scrollY : 0
         const distance =
           name === 'Meia-lua'
             ? section.offsetHeight - document.querySelector('.story').offsetHeight
-            : document.querySelector('.hero').offsetHeight * 0.82
+            : innerHeight * 0.73
         const times = []
         const initial = window.silkFrames
         const duration = name === 'Meia-lua' ? 8000 : 4000
@@ -75,8 +74,7 @@ try {
           worst_ms: gaps.at(-1).toFixed(1),
           above25ms: gaps.filter((dt) => dt > 25).length,
           frames: gaps.length,
-          ...(name === 'Capa' && { shaderFrames: window.silkFrames - initial }),
-          ...(name === 'Meia-lua' && { lightweight: section.classList.contains('lightweight') }),
+          ...(name === 'Meia-lua' && { shaderFrames: window.silkFrames - initial }),
         }
       }, section)
       console.log(width, section, stats)

@@ -15,11 +15,14 @@ Para conferir a versão de publicação, execute `npm run build` e `npm run prev
 
 ## Escolha da fragrância
 
-A meia-lua da capa começa em Belle Âme. Use as setas ou arraste o frasco para alternar entre os quatro produtos. **Ver produto** abre a ficha selecionada. **Ver fragrâncias** leva à comparação de preços. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme e Doux Pistacchio. **Me ajude a escolher** abre o quiz.
+A meia-lua da capa começa em Belle Âme. Role a página, use as setas, escolha um nome ou arraste o frasco para percorrer as seis fragrâncias. Quatro têm ficha de compra. **Ver produto** abre a ficha selecionada. **Ver fragrâncias** leva à comparação de preços. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme e Doux Pistacchio. **Me ajude a escolher** abre o quiz.
 
-A vitrine tem três colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
+A vitrine tem quatro colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
 
-* **Explorar a meia-lua** abre a seção opcional depois dos produtos. O link direto é `#composicoes`. A rolagem percorre as seis pirâmides olfativas, com uma troca de luz e uma breve névoa sobre o frasco. As setas, o teclado, as miniaturas e o arraste também permitem escolher um frasco. Em telas de pouca altura ou com movimento reduzido, a seção permanece no fluxo normal da página e usa os controles manuais.
+* **Buscar** aceita o nome, o perfil ou várias notas. Experimente “café cacau” para ver em quais fases de Noir Velvet elas aparecem. As gravuras funcionam como atalhos de busca.
+* **Comparar notas** no desktop e **Comparar** na barra inferior do celular mostram duas fragrâncias com notas em comum, volume e preço. Para trocar um perfume, selecione o nome da coluna. Também é possível começar com dois favoritos. Ao voltar da ficha pela seta, a seleção anterior é recuperada.
+* Em **Fragrâncias**, o frasco e as três notas de cada produto acompanham a rolagem. No desktop, passar o ponteiro ou usar Tab aproxima o frasco. No celular, as notas se abrem no centro da tela. A preferência de movimento reduzido mantém todos os elementos em repouso. A direção de arte e as referências estão em [DESIGN.md](DESIGN.md).
+* Os links `#composicoes` e `#meia-lua` levam à abertura. Em telas baixas ou com movimento reduzido, os controles continuam disponíveis e a página rola direto para a vitrine.
 * A ficha de cada fragrância tem endereço próprio, como `#produto/belle-ame`. As notas, os volumes, o preço e a compra ficam disponíveis antes de acionar **Ver em 360°**. O giro é ilustrativo.
 * O catálogo em `src/catalog.js` mantém quatro itens à venda. Ambre Caramel e Sol Doré são prévias da meia-lua, com nomes e notas pendentes de aprovação da Senciér. Ficam fora da vitrine, da sacola, dos kits e das recomendações de compra.
 
@@ -83,4 +86,4 @@ A configuração utiliza `/usr/bin/chromium` quando disponível. Para escolher o
 
 Com a prévia do build aberta, execute `node scripts/frames.mjs` em outro terminal. Se a porta mudar, passe a URL da prévia como argumento. Para repetir sem aceleração gráfica no PowerShell, defina `$env:SOFTWARE="1"` antes de executar e remova a variável depois com `Remove-Item Env:SOFTWARE`.
 
-O roteiro mede os intervalos de `requestAnimationFrame` durante a rolagem da capa, a ida e volta pelas seis composições e o giro pelo controle deslizante. Compare a média, o percentil 95 em milissegundos e o número de intervalos acima de 25 ms. Confira se o shader desenhou quadros e se o modo leve entrou em ação. A simulação muda a janela e o toque. O hardware continua sendo o computador que roda o teste.
+O roteiro mede os intervalos de `requestAnimationFrame` durante a rolagem pelas seis composições, o parallax da vitrine e o giro pelo controle deslizante. Compare a média, o percentil 95 em milissegundos e o número de intervalos acima de 25 ms. Confira se o shader desenhou quadros. A simulação muda a janela e o toque. O hardware continua sendo o computador que roda o teste.

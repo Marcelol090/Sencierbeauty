@@ -29,7 +29,7 @@ test('a foto e a compra continuam disponíveis durante o carregamento do giro', 
     await suspended
     await route.continue()
   })
-  await page.goto('/#produto/libera')
+  await page.goto('/#produto/libera', { waitUntil: 'domcontentloaded' })
   await page.locator('.view-toggle').click()
   await expect(page.locator('.preview img')).toBeVisible()
   await expect(page.locator('.model')).toBeHidden()
