@@ -5,8 +5,9 @@ test('a meia-lua da capa abre o produto escolhido e conserva a seleção ao volt
   const title = page.locator('#hero-title')
   const prev = page.locator('[data-step="-1"]')
   await prev.click()
-  await expect(title).toHaveText('Sol Doré')
-  await expect(page.locator('.story-action a')).toBeHidden()
+  await expect(title).toHaveText('Praliné')
+  await expect(page.locator('.story-action a')).toHaveAttribute('href', '#produto/praline')
+  await expect(page.locator('.story-action a')).toContainText('R$ 45,90')
   await prev.press('ArrowRight')
   await expect(title).toHaveText('Belle Âme')
   await prev.press('ArrowRight')
@@ -23,7 +24,7 @@ test('a meia-lua da capa abre o produto escolhido e conserva a seleção ao volt
 test('a meia-lua é a própria abertura, sem opção extra no menu', async ({ page, isMobile }) => {
   await page.goto('/#meia-lua')
   await expect(page.locator('main > :first-child .story')).toBeInViewport({ ratio: 0.98 })
-  await expect(page.locator('.scent-list button')).toHaveCount(6)
+  await expect(page.locator('.scent-list button')).toHaveCount(7)
   if (isMobile) await page.locator('[data-open="menu"]').click()
   await expect(
     page.locator('.invitation, #toggle-wheel, a[href="#composicoes"], a[href="#meia-lua"]'),

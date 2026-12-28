@@ -12,6 +12,14 @@ A referência principal de interface é [deslop-ui](https://github.com/gwevans/s
 - [VERVA no Dribbble](https://dribbble.com/shots/27934041-VERVA-Perfume-Landing-Page-Design-Motion) inspirou a troca conjunta da cor de fundo e dos ingredientes de cada fragrância.
 - A [demonstração de profundidade da Adobe](https://helpx.adobe.com/in_hi/after-effects/how-to/animate-picture.html) e o [guia de velocidade entre quadros](https://helpx.adobe.com/ca/after-effects/desktop/animate-in-after-effects/speed-between-keyframes/speed.html) orientaram os deslocamentos em velocidades diferentes. A água termina de assentar depois do frasco. As imagens da campanha são as da Senciér.
 
+## Grade e materiais da coleção de sete fragrâncias
+
+A pesquisa pelo Firecrawl incluiu [PARFS 2.0 no Behance](https://www.behance.net/gallery/259393947/PARFS-20-Luxury-Perfume-E-commerce-Website-UIUX) e [Noir no Dribbble](https://dribbble.com/shots/27844432-Noir-Perfume-eCommerce-Website). A solução da Senciér usa fotos com a mesma linha de base, fundo próprio por fragrância e ações alinhadas dentro da fileira. O teste de fragrâncias ocupa o oitavo espaço com o tríptico fornecido pela marca.
+
+A apresentação de vidro e as altas luzes em [Rose Nocturne](https://www.behance.net/gallery/228459107/Rose-Nocturne-Perfume-Commercial) e o vídeo enviado como referência de textura orientaram o acabamento. O site usa o material da Senciér. Nenhum quadro nem áudio do vídeo foi incorporado.
+
+Para a luz, estudamos [Water Caustics Hero do shaderscn](https://www.shaderscn.com/shaders/water-caustics-hero) e [Grain Gradient do Paper](https://shaders.paper.design/grain-gradient). Em `src/silk.js`, uma única superfície WebGL2 calcula luz e granulação, com o brilho concentrado em volta do frasco. O teste do Scrolltide cobre o ciclo, a pausa fora da tela e a recuperação de contexto.
+
 ## Hierarquia e direção de arte
 
 A meia-lua da capa combina o jardim, o arco de água, o frasco e a ilustração das notas. Belle Âme abre a seleção. Cada troca atualiza a paleta e a ficha de destino. No celular, o nome aparece acima do frasco e as setas ficam ao alcance dos polegares. A foto de aplicação mostra a escala na mão mais adiante.
@@ -45,9 +53,9 @@ Nos debates de r/web_design sobre [padrões repetidos em interfaces geradas](htt
 
 A página usa a grade de 12, 8 e 4 colunas do guia. A largura útil chega a 1320 px. As calhas principais são de 24 px no desktop e 16 px no celular. A vitrine mantém quatro colunas no computador, duas no tablet e no celular e uma abaixo de 360 px. Filtrar mantém a escala dos retratos.
 
-Em 390 × 844 px, duas fotos de 171 × 214 px deixam nome, perfil, 200 mL e R$ 64,90 visíveis ao mesmo tempo. Na alternativa de uma coluna, só o primeiro preço cabe. O botão + adiciona 200 mL. Tocar no nome ou na foto abre a ficha, onde os três volumes, as notas e o botão de compra ficam disponíveis mesmo se o 360° não carregar.
+A 390 px, o seletor da abertura usa sete miniaturas de ingredientes em uma linha. Cada opção mantém nome acessível e estado de seleção. No tablet vertical, as fases dividem uma linha abaixo do produto. O nome, a foto e o preço na vitrine ficam alinhados e o botão + adiciona uma unidade de 200 mL.
 
-O filtro Doces inclui as famílias Floral Gourmand e Gourmand Cremoso. “Me ajude a escolher” fica na mesma área dos filtros. Os dois perfumes em prévia têm identificação própria e ficam fora da sacola.
+O filtro Doces reúne Belle Âme, Doux Pistacchio e Praliné. O guia de escolha recomenda uma das sete fragrâncias.
 
 ## Tipografia e cor
 
@@ -65,7 +73,7 @@ A pesquisa [All the Feels, Adobe, 2026](https://www.adobe.com/express/learn/blog
 
 ## Movimento e rolagem
 
-A meia-lua é a primeira seção da loja. Uma cena fixa acompanha a rolagem nativa por cinco intervalos. A progressão controla a inclinação e a altura do frasco, o arco de água e as notas em planos distintos. As setas, o teclado, o arraste e a lista de nomes sincronizam a escolha com a posição da página. A troca atualiza também a pirâmide olfativa e o destino de compra. As prévias apresentam apenas o caminho para a coleção.
+A meia-lua abre a loja. A rolagem nativa percorre seis intervalos para sete cenas. O frasco inclina, o brilho se desloca sobre o vidro e o arco de água e as notas reagem em planos distintos. A seleção por toque, teclado e arraste sincroniza a posição da página. A ação de abrir a ficha e o atalho para a coleção permanecem no lugar.
 
 A luz de fundo em WebGL2 pausa fora da tela. O cenário funciona também sem WebGL. Com movimento reduzido e em janelas baixas, o visitante percorre a seleção manualmente sem fixar a cena. A navegação da loja permanece disponível em qualquer momento.
 
@@ -79,8 +87,11 @@ A captura da [loja publicada](https://sencier-beauty.vercel.app/#colecao) em 144
 | Libéra | Lavanda com reflexos de luz | Lavanda | Jasmim | Âmbar |
 | Noir Velvet | Vinho com luz lateral | Amêndoa e café | Jasmim | Cacau |
 | Doux Pistacchio | Pistache com luz de folhagem | Pistache | Peônia | Chantilly |
+| Énigme | Champanhe | Pera e cítricos | Flor de laranjeira | Baunilha e âmbar |
+| Rosé Pétillant | Rosa | Orvalho | Flor de cerejeira | Pétalas de rosa |
+| Praliné | Mel | Avelã | Caramelo e mel | Creme |
 
-Cada recorte representa parte das notas em `src/catalog.js`. Os quatro fundos são novas artes digitais reunidas em [vitrine.webp](public/images/vitrine.webp). As notas usam as mesmas imagens da meia-lua, `acentos.webp` e `acordes.webp`. A foto original substitui o conjunto se a imagem do frasco falhar.
+Cada recorte representa parte das notas em `src/catalog.js`. Os quatro fundos originais estão em [vitrine.webp](public/images/vitrine.webp). Os três novos usam a cor da fragrância e a luz difusa de `luz.webp`. As notas usam as mesmas imagens da meia-lua, `acentos.webp` e `acordes.webp`. A foto original substitui o conjunto se a imagem do frasco falhar.
 
 O ponto de abertura máxima no toque fica entre o cabeçalho e a barra inferior, no centro do espaço disponível. No desktop, o ponteiro e o foco do teclado aproximam o frasco em 5,4% e abrem as notas em 460 ms. O coração para favoritar, o nome, o preço e a compra ficam fora das camadas animadas. Em notebooks baixos, a moldura passa de 4∶5 a 11∶12 para manter os preços visíveis ao chegar à coleção.
 
@@ -88,4 +99,4 @@ A implementação segue a seção 07 do Guia Oficial de Design e os [estudos de 
 
 ## Verificação
 
-`npm test` valida o build no Chromium. Inclui a busca por duas notas, a volta da ficha para os favoritos ou para a comparação, a escolha entre uma e duas colunas, compra pelos cards e pela ficha, fallback do 360°, carrinho, descontos, navegação por teclado, toque emulado, redução de movimento e auditoria automática de acessibilidade. Também verifica se a composição acompanha a rolagem nos dois sentidos enquanto preço e botão mantêm sua posição na grade, além do caminho da seção da marca até a vitrine pelas dúvidas frequentes. Testes em aparelhos físicos e sessões com clientes ainda são recomendados.
+`npm test` valida o build no Chromium. Inclui a busca por duas notas, a volta da ficha para os favoritos ou para a comparação, a escolha entre uma e duas colunas, compra pelos cards e pela ficha, fallback do 360°, carrinho, preços dos kits, navegação por teclado, toque emulado, redução de movimento e auditoria automática de acessibilidade. Também verifica se a composição acompanha a rolagem nos dois sentidos enquanto preço e botão mantêm sua posição na grade, além do caminho da seção da marca até a vitrine pelas dúvidas frequentes. Testes em aparelhos físicos e sessões com clientes ainda são recomendados.

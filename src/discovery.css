@@ -16,7 +16,18 @@
 .etching[data-plant='doux-pistacchio'] {
   --plant: 100% 100%;
 }
-[data-theme='dark'] dialog .etching {
+.etching[data-plant='enigme'] {
+  background: url('/images/notas-enigme.webp') center/contain no-repeat;
+}
+.etching[data-plant='rose-petillant'] {
+  background: url('/images/notas-rose-petillant.webp') center/contain no-repeat;
+}
+.etching[data-plant='praline'] {
+  background: url('/images/notas-praline.webp') center/contain no-repeat;
+}
+[data-theme='dark']
+  dialog
+  .etching:not([data-plant='enigme'], [data-plant='rose-petillant'], [data-plant='praline']) {
   filter: brightness(0) invert(0.95) sepia(0.35);
 }
 

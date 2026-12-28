@@ -11,45 +11,53 @@ const fragment = `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 u_size;
+uniform vec2 u_photo;
 uniform float u_progress;
 uniform float u_scroll;
 out vec4 color;
 
-// Uma dobra larga com um reflexo estreito, como luz sobre cetim.
-float fold(float d) {
-  float spread = mix(5., 28., smoothstep(-.05, .05, d));
-  float edge = 1. / (1. + spread * spread * d * d);
-  return .60 * edge + .4 * edge * edge * edge;
+// A luz se dissipa nas bordas de cada dobra do tecido.
+float diffuse(float d) {
+  return exp2(-d * d);
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / u_size;
   float aspect = u_size.x / u_size.y;
   float landscape = smoothstep(.75, 1.4, aspect);
-  vec2 p = uv - vec2(.5 + .15 * landscape, .52);
-  float mask = 1. - smoothstep(.22, .62, length(p * vec2(1.22, .89)));
-  p.x *= clamp(aspect, .8, 2.2);
-  p.y -= .36 * u_scroll;
-  float phase = 6.2831853 * u_progress;
-  vec2 wave = vec2(sin(phase), cos(phase));
-  float bias = p.y - .34 * p.x + .09 * wave.x;
-  float warp = .15 * sin(5. * p.x + 2. * bias + .7 * wave.y)
-             + .06 * cos(8. * bias - 3. * p.x + wave.x);
-  float silk = bias + warp;
-  float shine = fold(silk - .16) + .65 * fold(silk + .32 + warp * .45)
-              + .42 * fold(p.x * .86 + .45 * p.y - warp + .08 * wave.y - .32);
+  float x = (uv.x - .5) * clamp(aspect, .74, 2.2);
+  float phase = 6.2831853 * u_progress + 3.2 * u_scroll;
+  float drift = sin(phase + 3. * x);
 
-  // Ruído no alfa disfarça as faixas sem cobrir a textura de fundo.
+  // Luz lateral e penumbra. A máscara poupa as colunas de texto.
+  float mask = 1. - .78 * smoothstep(.14, .31, abs(uv.x - .5));
+  float slope = uv.y - .34 * x + .08 * drift;
+  float silk = diffuse(4. * (slope - .62 - .16 * cos(phase)))
+             + .55 * diffuse(6. * (slope - .96 + .09 * drift));
+  float shade = diffuse(5. * (slope - .25 + .12 * cos(phase)));
+
+  // O reflexo acompanha a linha de apoio do frasco nos dois enquadramentos.
+  float floorY = uv.y - u_photo.x;
+  float swell = .024 * sin(9. * x + 2. * phase) + .012 * cos(17. * x - phase);
+  float water = diffuse(9. * floorY) * diffuse(2.6 * x);
+  float glint = diffuse(20. * (floorY + swell))
+              + .58 * diffuse(31. * (floorY + .075 - .65 * swell));
+  float shine = mask * (.34 * silk + .40 * water * glint);
+  // No celular, o nome e a pirâmide ficam acima e abaixo da foto.
+  float photo = smoothstep(-.04, .04, floorY - .46 * x * x)
+              * (1. - smoothstep(-.12, .07, uv.y - u_photo.y + .85 * x * x));
+  shine *= mix(photo, 1., landscape);
+
+  // O grão fica preso ao pixel, mesmo quando a luz e a página se movem.
   uvec2 pixel = uvec2(gl_FragCoord.xy);
   uint h = pixel.x * 1597334677u ^ pixel.y * 3812015801u;
   h = (h ^ (h >> 16)) * 2246822519u;
   float grain = float(h >> 24) / 255. - .5;
-  float alpha = mask * .31 * shine + .03 * grain;
-  vec3 tint = mix(vec3(.69, .28, .34), vec3(.90, .48, .45), smoothstep(.0, .14, shine));
-  tint = mix(tint, vec3(1., .73, .62), smoothstep(.14, .37, shine));
-  tint = mix(tint, vec3(1., .90, .75), smoothstep(.37, .64, shine));
-  tint = mix(tint, vec3(1., .99, .91), smoothstep(.64, 1., shine));
-  color = vec4(tint, 1.) * max(0., alpha);
+  float shadow = .12 * mask * shade;
+  vec3 tint = mix(vec3(1., .76, .51), vec3(1., .98, .89), smoothstep(.02, .28, shine));
+  vec3 light = vec3(.56, .25, .12) * shadow + tint * shine;
+  float alpha = shadow + shine + .018;
+  color = vec4(light + .009 + .018 * grain, alpha);
 }`
 
 function prepare(gl) {
@@ -76,11 +84,12 @@ function prepare(gl) {
   }
   gl.useProgram(program)
   const at = (name) => gl.getUniformLocation(program, name)
-  return { size: at('u_size'), phase: at('u_progress'), scroll: at('u_scroll') }
+  return { size: at('u_size'), photo: at('u_photo'), phase: at('u_progress'), scroll: at('u_scroll') }
 }
 
 export function createSilk(canvas) {
   const panel = document.querySelector('#panel')
+  const photo = canvas.parentElement?.querySelector('.composition')
   const period = 20
   canvas.dataset.period = period
   let gl, uniforms, frame, last
@@ -121,6 +130,10 @@ export function createSilk(canvas) {
     if (canvas.height !== height) canvas.height = height
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(uniforms.size, canvas.width, canvas.height)
+    // A altura livre muda com o tamanho da grade. Meça só ao redimensionar.
+    const bounds = canvas.getBoundingClientRect()
+    const box = photo?.getBoundingClientRect() ?? bounds
+    gl.uniform2f(uniforms.photo, (bounds.bottom - box.bottom) / h, (bounds.bottom - box.top) / h)
     if (reduced.matches) draw()
     else frame = requestAnimationFrame(draw)
   }
@@ -134,7 +147,9 @@ export function createSilk(canvas) {
   document.addEventListener('visibilitychange', refresh)
   if (panel) new MutationObserver(refresh).observe(panel, { attributeFilter: ['open'] })
   onMotionChange(refresh)
-  new ResizeObserver(refresh).observe(canvas)
+  const resize = new ResizeObserver(refresh)
+  resize.observe(canvas)
+  if (photo) resize.observe(photo)
   new IntersectionObserver((entries) => {
     visible = entries.at(-1).isIntersecting
     refresh()

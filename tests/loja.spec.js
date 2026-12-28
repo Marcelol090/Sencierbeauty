@@ -1,7 +1,19 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const open = (page, view) => page.locator(`[data-open="${view}"]:visible`).first().click()
+const chapters = [
+  ['belle-ame', 'Belle Âme', 'Pera'],
+  ['libera', 'Libéra', 'Tangerina'],
+  ['noir-velvet', 'Noir Velvet', 'Amêndoa'],
+  ['doux-pistacchio', 'Doux Pistacchio', 'Pistache'],
+  ['enigme', 'Énigme', 'Pera'],
+  ['rose-petillant', 'Rosé Pétillant', 'Orvalho'],
+  ['praline', 'Praliné', 'Avelã'],
+]
+const open = (page, view) =>
+  view === 'quiz'
+    ? page.locator('.choices [data-open="quiz"]').click()
+    : page.locator(`[data-open="${view}"]:visible`).first().click()
 const close = (page) => page.locator('dialog .close').click()
 const errors = new WeakMap()
 
@@ -13,7 +25,7 @@ test.beforeEach(async ({ page }) => {
     if (r.status() >= 400) problems.push(r.url())
   })
   await page.goto('/')
-  await expect(page.locator('.product')).toHaveCount(4)
+  await expect(page.locator('.product')).toHaveCount(chapters.length)
   await page.evaluate(() => document.fonts.ready)
 })
 test.afterEach(async ({ page }) => {
@@ -27,7 +39,7 @@ test('abertura, navegação e filtros da vitrine', async ({ page, isMobile }) =>
   const product = page.locator('.story-action a[data-product]')
   await expect(product).toHaveAccessibleName(/Ver produto/)
   await expect(product).toHaveAttribute('href', '#produto/belle-ame')
-  await expect(product).toContainText('64,90')
+  await expect(product).toContainText('R$ 45,90')
   const skip = page.locator('.skip-wheel')
   await expect(skip).toHaveAccessibleName('Ver fragrâncias')
   await expect(skip).toBeInViewport({ ratio: 1 })
@@ -45,14 +57,14 @@ test('abertura, navegação e filtros da vitrine', async ({ page, isMobile }) =>
     expect(box.width).toBeCloseTo(boxes[0].width, 0)
     expect(box.height).toBeCloseTo(boxes[0].height, 0)
   }
-  for (const [filter, count] of [
-    ['floral', 2],
-    ['oriental', 1],
-    ['gourmand', 2],
-    ['all', 4],
+  for (const [filter, names] of [
+    ['floral', ['Belle Âme', 'Libéra', 'Énigme', 'Rosé Pétillant']],
+    ['oriental', ['Noir Velvet']],
+    ['gourmand', ['Belle Âme', 'Doux Pistacchio', 'Praliné']],
+    ['all', chapters.map(([, name]) => name)],
   ]) {
     await page.locator(`[data-filter="${filter}"]`).click()
-    await expect(page.locator('.product:visible')).toHaveCount(count)
+    await expect(page.locator('.product:visible h3')).toHaveText(names)
   }
   if (isMobile) {
     await open(page, 'menu')
@@ -84,14 +96,16 @@ test('favoritos persistem, busca ignora acentos e aceita notas', async ({ page }
   await page.locator('.result [data-product]').click()
   await expect(page.locator('#panel-title')).toHaveText('Libéra')
 })
-test('giro 360°, composição, tamanhos e preço na sacola', async ({ page }) => {
-  for (const [id, vol, price] of [
-    ['belle-ame', 200, '64,90'],
-    ['noir-velvet', 30, '28,90'],
-    ['doux-pistacchio', 15, '16,90'],
-    ['libera', 30, '28,90'],
-  ]) {
-    await page.locator(`.photo [data-product="${id}"]`).click()
+test('as sete fichas permitem girar e comprar o frasco único de 200 mL', async ({ page }) => {
+  for (const [id, name] of chapters) {
+    const photo = page.locator(`.photo [data-product="${id}"]`)
+    await expect(photo).toHaveAttribute('href', '#produto/' + id)
+    await expect(photo.locator('img')).toHaveAttribute('src', './images/frasco-' + id + '.webp')
+    await photo.click()
+    await expect(page).toHaveURL(new RegExp('#produto/' + id + '$'))
+    await expect(page.locator('#panel-title')).toHaveText(name)
+    await expect(page.locator('.size-label')).toContainText('200 mL')
+    await expect(page.locator('dialog .sizes, dialog [data-volume]')).toHaveCount(0)
     await page.locator('.view-toggle').click()
     const canvas = page.locator('dialog canvas')
     await expect(canvas).toBeVisible()
@@ -100,36 +114,55 @@ test('giro 360°, composição, tamanhos e preço na sacola', async ({ page }) =
     await expect(page.locator('output')).toHaveText('180°')
     expect(await canvas.evaluate((el) => el.toDataURL())).not.toEqual(front)
     await page.locator('dialog summary').click()
-    await expect(page.locator('dialog details')).toContainText('Alcohol')
-    await page.locator(`[data-volume="${vol}"]`).click()
-    await expect(page.locator('.buy')).toContainText(price)
+    await expect(page.locator('dialog details')).toContainText('Borrife a 15 cm')
+    if (['belle-ame', 'noir-velvet', 'libera', 'doux-pistacchio'].includes(id))
+      await expect(page.locator('dialog details')).toContainText('Alcohol')
+    await expect(page.locator('.buy span')).toHaveText('R$ 45,90')
     await page.locator('.buy').click()
-    await expect(page.locator('.cart-item').last()).toContainText(vol + ' mL')
+    const item = page.locator('.cart-item').last()
+    await expect(item.locator('h3')).toHaveText(name)
+    await expect(item).toContainText('200 mL')
+    await expect(item).toContainText('R$ 45,90')
     await close(page)
   }
   await page.reload()
   await open(page, 'cart')
-  await expect(page.locator('.cart-item')).toHaveCount(4)
-  await expect(page.locator('.totals')).toContainText('139,60')
-  await expect(page.locator('.delivery')).toContainText('9,40')
+  await expect(page.locator('.cart-item')).toHaveCount(chapters.length)
+  await expect(page.locator('.totals')).toContainText('321,30')
+  await expect(page.locator('.delivery')).toContainText('ganhou frete grátis')
+  const order = new URL(await page.locator('.cart-footer a').getAttribute('href')).searchParams.get(
+    'text',
+  )
+  const lines = order.replaceAll('\u00a0', ' ').split('\n')
+  expect(lines.filter((line) => line.startsWith('•'))).toEqual(
+    chapters.map(([, name]) => `• 1 × ${name} (200 mL) — R$ 45,90`),
+  )
+  expect(lines).toContain('Total dos produtos: R$ 321,30')
+  expect(order).not.toMatch(/desconto/i)
 })
 test('kits, quantidade, frete, remoção e cópia para WhatsApp', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await expect(page.locator('.kit-price div')).toHaveText(['R$ 137,70', 'R$ 183,60'])
+  await expect(page.locator('#kits')).not.toContainText(/desconto|economize/i)
+  await expect(page.locator('.kit-price s')).toHaveCount(0)
   await page.locator('[data-kit=trio]').click()
-  await expect(page.locator('.totals')).toContainText('164,70')
-  await expect(page.locator('.totals')).toContainText('30,00')
-  await expect(page.locator('.delivery')).toContainText('ganhou frete grátis')
+  await expect(page.locator('.totals')).toContainText('137,70')
+  await expect(page.locator('.delivery')).toContainText('11,30')
   await page.locator('[data-adjust="1"]').first().click()
-  await expect(page.locator('.totals')).toContainText('199,60')
+  await expect(page.locator('.totals')).toContainText('183,60')
+  await expect(page.locator('.delivery')).toContainText('ganhou frete grátis')
+  const updated = new URL(await page.locator('.cart-footer a').getAttribute('href'))
+  expect(updated.searchParams.get('text')).toMatch(/2 × Belle Âme \(200 mL\) — R\$\s91,80/)
   await page.locator('[data-adjust="-1"]').first().click()
   await page.locator('[data-adjust="0"]').first().click()
-  await expect(page.locator('.totals')).toContainText('129,80')
-  await expect(page.locator('.delivery')).toContainText('19,20')
+  await expect(page.locator('.totals')).toContainText('91,80')
+  await expect(page.locator('.delivery')).toContainText('57,20')
   for (let i = 0; i < 2; i++) await page.locator('[data-adjust="0"]').first().click()
   await expect(page.locator('dialog')).toContainText('vazia')
   await close(page)
   await page.locator('[data-kit=quarteto]').click()
-  await expect(page.locator('.totals')).toContainText('60,00')
+  await expect(page.locator('.totals')).toContainText('183,60')
+  await expect(page.locator('.totals')).not.toContainText(/desconto/i)
   await page.locator('#order').click()
   await expect(page.locator('#copied')).toContainText('Pedido copiado!')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
@@ -141,8 +174,8 @@ test('kits, quantidade, frete, remoção e cópia para WhatsApp', async ({ page,
     'Libéra',
     'Noir Velvet',
     'Doux Pistacchio',
-    '60,00',
-    '199,60',
+    '45,90',
+    '183,60',
     'Frete grátis',
   ])
     expect(copied).toContain(term)
@@ -151,10 +184,10 @@ test('sem a área de transferência, cliente pode copiar manualmente', async ({ 
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.locator('[data-add=libera]').click()
   await page.locator('#order').click()
-  await expect(page.locator('textarea')).toHaveValue(/Libéra.*64,90/)
+  await expect(page.locator('textarea')).toHaveValue(/Libéra.*45,90/)
 })
 test('quiz, retorno e refazer com desempate pelas notas', async ({ page }) => {
-  await page.locator('#colecao').getByRole('button', { name: 'Me ajude a escolher' }).click()
+  await open(page, 'quiz')
   const answer = (i) => page.locator(`[data-answer="${i}"]`).click()
   await answer(1)
   await page.locator('[data-back]').click()
@@ -165,6 +198,21 @@ test('quiz, retorno e refazer com desempate pelas notas', async ({ page }) => {
   await expect(page.locator('.quiz-result h3')).toHaveText('Noir Velvet')
   await page.locator('.quiz-result .btn').click()
   await expect(page.locator('#panel-title')).toHaveText('Noir Velvet')
+})
+test('o quiz recomenda cada uma das sete fragrâncias e abre a ficha correta', async ({ page }) => {
+  await open(page, 'quiz')
+  for (const [i, [id, name]] of chapters.entries()) {
+    if (i) await page.getByText('Refazer quiz').click()
+    for (let step = 0; step < 3; step++) {
+      const answers = page.locator('[data-answer]')
+      await expect(answers).toHaveCount(chapters.length)
+      await answers.nth(i).click()
+    }
+    await expect(page.locator('.quiz-result h3')).toHaveText(name)
+    await expect(page.locator('.quiz-result .btn')).toHaveAttribute('data-product', id)
+  }
+  await page.locator('.quiz-result .btn').click()
+  await expect(page.locator('#panel-title')).toHaveText('Praliné')
 })
 test('tema e acessibilidade automática nos dois temas e no produto', async ({ page }) => {
   const check = async () => {
@@ -184,7 +232,7 @@ test('tema e acessibilidade automática nos dois temas e no produto', async ({ p
 test('sem rolagem horizontal e todas as imagens carregadas', async ({ page, isMobile }) => {
   for (const width of isMobile
     ? [320, 360, 375, 390, 430, 600, 700]
-    : [701, 768, 820, 940, 1024, 1280, 1440, 1920]) {
+    : [701, 768, 820, 940, 941, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 844 })
     await page.evaluate(async () => {
       await Promise.all(
@@ -201,7 +249,7 @@ test('sem rolagem horizontal e todas as imagens carregadas', async ({ page, isMo
     const rows = await page
       .locator('.product')
       .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top))
-    expect(rows.filter((y) => y === rows[0])).toHaveLength(width < 360 ? 1 : width > 1100 ? 4 : 2)
+    expect(rows.filter((y) => y === rows[0])).toHaveLength(width < 360 ? 1 : width > 940 ? 4 : 2)
     for (const view of ['cart', 'search', 'saved', 'quiz', 'compare']) {
       await open(page, view)
       expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -220,8 +268,9 @@ test('setas de teclado e registro visual da vitrine e do produto', async ({ page
   })
   await testInfo.attach('Abertura', { body: await page.screenshot(), contentType: 'image/png' })
   await page.locator('.photo [data-product=libera]').click()
-  await page.locator('[data-volume="30"]').click()
-  await expect(page.locator('.photo-caption')).toBeVisible()
+  await expect(page.locator('.size-label')).toContainText('200 mL')
+  await expect(page.locator('.preview img')).toBeVisible()
+  await expect(page.locator('.model')).toBeHidden()
   await testInfo.attach('Produto', {
     body: await page.screenshot({ animations: 'disabled' }),
     contentType: 'image/png',
@@ -234,19 +283,11 @@ test('setas de teclado e registro visual da vitrine e do produto', async ({ page
   await expect(page.locator('dialog')).not.toBeVisible()
 })
 
-const chapters = [
-  ['belle-ame', 'Belle Âme', 'Pera'],
-  ['libera', 'Libéra', 'Tangerina'],
-  ['noir-velvet', 'Noir Velvet', 'Amêndoa'],
-  ['doux-pistacchio', 'Doux Pistacchio', 'Pistache'],
-  ['ambre-caramel', 'Ambre Caramel', 'Baunilha'],
-  ['sol-dore', 'Sol Doré', 'Pistache'],
-]
-
 async function position(page, index) {
   await page.evaluate((i) => {
     const section = document.querySelector('#composicoes')
-    const unit = (section.offsetHeight - document.querySelector('.story').offsetHeight) / 5
+    const count = section.querySelectorAll('.scent-list button').length
+    const unit = (section.offsetHeight - document.querySelector('.story').offsetHeight) / (count - 1)
     const top = section.offsetTop - document.querySelector('.masthead').offsetHeight
     scrollTo({ top: top + i * unit, behavior: 'instant' })
   }, index)
@@ -260,7 +301,7 @@ test('rolagem na meia-lua acompanha as notas nos dois sentidos e libera a vitrin
   const top = (await page.locator('.masthead').boundingBox()).height
   const nav = page.locator('.scent-list')
   await expect(stage).toHaveCSS('position', 'sticky')
-  for (const i of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
+  for (const i of [...chapters.keys(), 5, 4, 2, 0]) {
     await position(page, i)
     const [id, name, note] = chapters[i]
     await expect(stage).toHaveAttribute('data-scent', id)
@@ -279,7 +320,7 @@ test('rolagem na meia-lua acompanha as notas nos dois sentidos e libera a vitrin
         contentType: 'image/png',
       })
   }
-  await position(page, 5)
+  await position(page, chapters.length - 1)
   await page.mouse.move(192, 350)
   await page.mouse.wheel(0, 380)
   await expect(page.locator('#shop-title')).toBeInViewport()
@@ -331,23 +372,22 @@ test('arraste e teclado na meia-lua, giro na ficha do produto', async ({ page, i
   await expect(page.locator('.story')).toBeInViewport({ ratio: 0.99 })
 })
 
-test('movimento reduzido deixa as seis opções manuais e as prévias fora da compra', async ({ page }) => {
+test('movimento reduzido mantém as sete opções manuais com compra direta', async ({ page }) => {
   await expect(page.locator('.story')).toHaveCSS('position', 'relative')
   await expect(page.locator('.scent-name')).toHaveText('Belle Âme')
   const scrolled = await page.evaluate(() => scrollY)
   for (let i = 0; i < chapters.length; i++) {
     const [id, name, note] = chapters[i]
-    await page.locator('.scent-list button').nth(i).click()
+    await page.locator('.scent-list').getByRole('button', { name, exact: true }).click()
     await expect(page.locator('.scent-name')).toHaveText(name)
     await expect(page.locator('.pyramid dd').first()).toContainText(note)
     expect(await page.evaluate(() => scrollY)).toEqual(scrolled)
-    const preview = ['ambre-caramel', 'sol-dore'].includes(id)
-    await expect(page.locator('.story-action [data-product]')).toHaveCount(preview ? 0 : 1)
-    if (preview) {
-      await expect(page.locator('.story')).toContainText(/prévia/i)
-      await expect(page.locator('[data-product="' + id + '"]')).toHaveCount(0)
-      await expect(page.locator('.story-action')).not.toContainText('R$')
-    }
+    const action = page.locator('.story-action [data-product]')
+    await expect(action).toBeVisible()
+    await expect(action).toHaveAttribute('href', '#produto/' + id)
+    await expect(action).toHaveAttribute('data-product', id)
+    await expect(action).toContainText('R$ 45,90')
+    await expect(page.locator('.story')).not.toContainText(/prévia/i)
   }
   await page.locator('.skip-wheel').click()
   await expect(page.locator('#colecao h2')).toBeInViewport()
@@ -365,22 +405,28 @@ test('comparar doces e comprar pela vitrine após pular a meia-lua', async ({
   await screenshot('Vitrine')
   await activate(page.getByRole('button', { name: 'Doces', exact: true }))
   const cards = page.locator('.product:visible')
-  await expect(cards.locator('h3')).toHaveText(['Belle Âme', 'Doux Pistacchio'])
+  await expect(cards.locator('h3')).toHaveText(['Belle Âme', 'Doux Pistacchio', 'Praliné'])
   await expect(cards.locator('.product-meta p')).toHaveText([
     /Doce.*pera e baunilha/,
     /Doce.*pistache e chantilly/,
+    /Avelã.*caramelo.*mel/,
   ])
-  await expect(cards.locator('.price span')).toHaveText(['200 mL', '200 mL'])
-  await expect(cards.locator('.price strong')).toHaveText(['R$ 64,90', 'R$ 64,90'])
+  await expect(cards.locator('.price span')).toHaveText(['200 mL', '200 mL', '200 mL'])
+  await expect(cards.locator('.price strong')).toHaveText(['R$ 45,90', 'R$ 45,90', 'R$ 45,90'])
   const bottom = isMobile ? (await page.locator('.dock').boundingBox()).y : page.viewportSize().height
-  for (const card of await cards.all()) {
+  const origin = await page.evaluate(() => scrollY)
+  for (const [i, card] of (await cards.all()).entries()) {
+    if (i === 2 && isMobile)
+      await card.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const box = await card.boundingBox()
+    expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThan(bottom)
     await expect(card.locator('.product-meta p')).toHaveCSS('font-size', '16px')
     await expect(card.locator('.price strong')).toHaveCSS('font-size', '18px')
     const add = await card.locator('[data-add]').boundingBox()
     expect(Math.min(add.width, add.height)).toBeGreaterThanOrEqual(44)
   }
+  await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), origin)
   await screenshot('Comparação de doces')
   if (isMobile) {
     const single = await page.addStyleTag({ content: '.products { --columns: 1 !important }' })
@@ -395,19 +441,19 @@ test('comparar doces e comprar pela vitrine após pular a meia-lua', async ({
   await expect(page).toHaveURL(/#produto\/belle-ame$/)
   await expect(page.locator('.detail dd')).toHaveCount(3)
   await expect(page.locator('.detail dd').last()).toContainText('Baunilha')
-  await expect(page.locator('.buy')).toContainText('64,90')
+  await expect(page.locator('.buy')).toContainText('45,90')
   await expect(page.locator('.buy')).toBeInViewport({ ratio: 1 })
   await expect(page.locator('dialog canvas')).toBeHidden()
   await activate(page.locator('.buy'))
   await expect(page.locator('.cart-item')).toContainText('Belle Âme')
   await expect(page).toHaveURL(/#colecao$/)
   await close(page)
-  await expect(cards).toHaveCount(2)
+  await expect(cards).toHaveCount(3)
   await activate(cards.nth(1).locator('[data-add]'))
   await expect(page.locator('.cart-item')).toHaveCount(2)
-  await expect(page.locator('.totals')).toContainText('129,80')
-  await expect(page.locator('.cart-lines')).not.toContainText(/Ambre Caramel|Sol Doré/)
-  await expect(page.locator('#products .portrait')).toHaveCount(4)
+  await expect(page.locator('.totals')).toContainText('91,80')
+  await expect(page.locator('.cart-lines h3')).toHaveText(['Belle Âme', 'Doux Pistacchio'])
+  await expect(page.locator('#products .portrait')).toHaveCount(chapters.length)
 })
 
 test('endereço do produto, voltar à seleção e reabrir a ficha por link', async ({ page }) => {
@@ -430,7 +476,7 @@ test('endereço do produto, voltar à seleção e reabrir a ficha por link', asy
   await expect(page.locator('#shop-title')).toBeInViewport()
 })
 
-test('se a arte do 360° falhar, a foto, as notas, os volumes e a compra continuam disponíveis', async ({
+test('se a arte do 360° falhar, a foto, as notas, o volume e a compra continuam disponíveis', async ({
   page,
 }) => {
   await page.route('**/images/frasco-libera.webp', (route) => route.abort())
@@ -440,11 +486,11 @@ test('se a arte do 360° falhar, a foto, as notas, os volumes e a compra continu
   await expect(page.locator('.view-toggle')).toHaveText('360° indisponível')
   await expect(page.locator('.preview img')).toBeVisible()
   await expect(page.locator('.detail dd').first()).toContainText('lavanda')
-  await page.locator('[data-volume="30"]').click()
-  await expect(page.locator('.buy span')).toHaveText('R$ 28,90')
+  await expect(page.locator('.size-label')).toContainText('200 mL')
+  await expect(page.locator('.buy span')).toHaveText('R$ 45,90')
   await page.locator('.buy').click()
   await expect(page.locator('.cart-item')).toContainText('Libéra')
-  await expect(page.locator('.totals')).toContainText('28,90')
+  await expect(page.locator('.totals')).toContainText('45,90')
 })
 
 test('a troca de preferência interrompe o movimento e mantém a escolha até a vitrine', async ({
@@ -470,7 +516,7 @@ test('a troca de preferência interrompe o movimento e mantém a escolha até a 
   await activate(page.locator('.skip-wheel'))
   await expect(page.locator('#shop-title')).toBeInViewport()
   await activate(page.locator('[data-filter=gourmand]'))
-  await expect(page.locator('.product:visible')).toHaveCount(2)
+  await expect(page.locator('.product:visible')).toHaveCount(3)
 })
 
 test('a abertura deixa o botão acima da barra inferior em janelas baixas', async ({
@@ -520,7 +566,7 @@ test('a névoa acompanha o borrifador e a última escolha prevalece nas trocas r
     const vapor = rect('.mist')
     const centered = Math.abs(vapor.x + vapor.width / 2 - axis)
     const visible = [...mist.children].some((el) => Number(getComputedStyle(el).opacity) > 0.1)
-    for (const i of [2, 4, 0, 5, 3]) change(i)
+    for (const i of [2, 4, 0, 5, 6, 3]) change(i)
     return { visible, centered, top, canceled: frames.every((a) => a.playState === 'idle') }
   })
   expect(result.visible && result.canceled).toBe(true)
@@ -550,7 +596,7 @@ function visibleBottles(stage) {
   )
 }
 
-test('o link de composições abre as seis cenas sem baixar a névoa com movimento reduzido', async ({
+test('o link de composições abre as sete cenas sem baixar a névoa com movimento reduzido', async ({
   page,
 }) => {
   const assets = () =>
@@ -658,7 +704,7 @@ test('a foto de aplicação liga a história da marca às dúvidas e ao retorno 
   await expect(faq.locator('p')).toBeVisible()
   await page.locator('.guide a').click()
   await expect(page.locator('#shop-title')).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('.product:visible')).toHaveCount(4)
+  await expect(page.locator('.product:visible')).toHaveCount(chapters.length)
 })
 
 test('o parallax separa o frasco das notas durante o percurso e retorna ao ponto inicial', async ({
@@ -709,16 +755,16 @@ test('reduzir o movimento no fim da meia-lua mantém o perfume escolhido na tela
   await page.goto('/#composicoes')
   const stage = page.locator('.story')
   await expect(stage).toHaveCSS('position', 'sticky')
-  await position(page, 5)
-  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+  await position(page, chapters.length - 1)
+  await expect(stage).toHaveAttribute('data-scent', 'praline')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(stage).toHaveCSS('position', 'relative')
   await expect(stage.locator('.scent-name')).toBeInViewport({ ratio: 1 })
-  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+  await expect(stage).toHaveAttribute('data-scent', 'praline')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(stage).toHaveCSS('position', 'sticky')
   await expect(stage.locator('.scent-name')).toBeInViewport({ ratio: 1 })
-  await expect(stage).toHaveAttribute('data-scent', 'sol-dore')
+  await expect(stage).toHaveAttribute('data-scent', 'praline')
 })
 
 test('cada cena combina as três notas e a cor da fragrância selecionada', async ({ page }) => {
@@ -759,8 +805,8 @@ for (const manual of [false, true]) {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await expect(page.locator('.story')).toHaveCSS('position', 'sticky')
     const link = page.locator('.portrait').first()
-    await expect(page.locator('.portrait.manual')).toHaveCount(manual ? 4 : 0)
-    await expect(page.locator('.portrait .note')).toHaveCount(12)
+    await expect(page.locator('.portrait.manual')).toHaveCount(manual ? chapters.length : 0)
+    await expect(page.locator('.portrait .note')).toHaveCount(chapters.length * 3)
     const sample = async (ratio) =>
       link.evaluate(async (node, ratio) => {
         const box = node.getBoundingClientRect()
@@ -823,9 +869,9 @@ test('o recorte pode falhar sem perder a foto, o preço e a compra na vitrine', 
   await expect(link.locator('img')).toHaveAttribute('src', './images/belle-ame.webp')
   await link.locator('img').evaluate((img) => img.decode())
   await expect(link.locator('.note')).toHaveCount(0)
-  await expect(page.locator('.portrait:not(.still)')).toHaveCount(3)
+  await expect(page.locator('.portrait:not(.still)')).toHaveCount(chapters.length - 1)
   await link.click()
-  await expect(page.locator('.buy')).toContainText('64,90')
+  await expect(page.locator('.buy')).toContainText('45,90')
   await page.locator('.buy').click()
   await expect(page.locator('.cart-item')).toContainText('Belle Âme')
 })
@@ -910,8 +956,19 @@ test('a busca combina notas, mostra onde aparecem e guarda o termo durante a con
     await expect(results).toHaveCount(1)
     await expect(results).toContainText(name)
     await shortcut.click()
-    await expect(results).toHaveCount(4)
+    await expect(results).toHaveCount(chapters.length)
   }
+  for (const [query, id] of [
+    ['enigme', 'enigme'],
+    ['rose petillant', 'rose-petillant'],
+    ['praline', 'praline'],
+  ]) {
+    await input.fill(query)
+    await expect(results.first().locator('[data-product]')).toHaveAttribute('data-product', id)
+  }
+  // A busca por Praliné mostra a fragrância antes da nota pralinê de Belle Âme.
+  await expect(results).toHaveCount(2)
+  await expect(results.last()).toContainText('Belle Âme')
   await input.fill('CACAU cafe')
   await expect(results).toHaveCount(1)
   await expect(results).toContainText('Saída · Amêndoa, café suave e bergamota')
@@ -925,7 +982,7 @@ test('a busca combina notas, mostra onde aparecem e guarda o termo durante a con
   await expect(results).toHaveCount(0)
   await page.getByRole('button', { name: 'Limpar busca' }).click()
   await expect(input).toBeFocused()
-  await expect(results).toHaveCount(4)
+  await expect(results).toHaveCount(chapters.length)
 })
 
 test('a dupla acompanha o filtro e permite voltar da ficha e comprar sem perder a seleção', async ({
@@ -951,7 +1008,7 @@ test('a dupla acompanha o filtro e permite voltar da ficha e comprar sem perder 
     'As duas têm bergamota, jasmim e fava tonka.',
   )
   const prices = page.locator('.comparison-actions span')
-  await expect(prices).toHaveText(['200 mL · R$ 64,90', '200 mL · R$ 64,90'])
+  await expect(prices).toHaveText(['200 mL · R$ 45,90', '200 mL · R$ 45,90'])
   for (const btn of await page.locator('.comparison-actions button').all()) {
     await expect(btn).toBeInViewport({ ratio: 1 })
   }
@@ -964,10 +1021,10 @@ test('a dupla acompanha o filtro e permite voltar da ficha e comprar sem perder 
   await expect(two).toHaveValue('noir-velvet')
   await expect(page.locator('dialog [data-product=noir-velvet]')).toBeFocused()
   await page.locator('dialog [data-product=belle-ame]').click()
-  await page.locator('[data-volume="30"]').click()
+  await expect(page.locator('.size-label')).toContainText('200 mL')
   await page.locator('[data-buy=belle-ame]').click()
   await expect(page.locator('.cart-lines')).toContainText('Belle Âme')
-  await expect(page.locator('.totals')).toContainText('28,90')
+  await expect(page.locator('.totals')).toContainText('45,90')
   await close(page)
   await expect(page.locator('[data-filter=gourmand]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('[data-filter=floral]').click()
@@ -1014,7 +1071,7 @@ test('comparação e busca por notas seguem os critérios automáticos de acessi
   }
 })
 
-test('as seis duplas mantêm os preços e as ações visíveis também nas telas baixas', async ({
+test('as 21 duplas mantêm os preços e as ações visíveis também nas telas baixas', async ({
   page,
   isMobile,
 }) => {
@@ -1024,31 +1081,102 @@ test('as seis duplas mantêm os preços e as ações visíveis também nas telas
   const compact = isMobile ? { width: 360, height: 640 } : { width: 1280, height: 720 }
   for (const size of [initial, compact]) {
     await page.setViewportSize(size)
-    // Seis combinações, sem escolher o mesmo perfume nas duas colunas.
-    await picks.nth(0).selectOption('belle-ame')
-    for (const [side, id] of [
-      [1, 'libera'],
-      [1, 'noir-velvet'],
-      [1, 'doux-pistacchio'],
-      [0, 'noir-velvet'],
-      [0, 'libera'],
-      [1, 'noir-velvet'],
-    ]) {
-      await picks.nth(side).selectOption(id)
-      const fit = await page.locator('#panel').evaluate((dialog) => {
-        const bounds = dialog.getBoundingClientRect()
-        const controls = dialog.querySelectorAll('.comparison-actions button')
-        return (
-          dialog.scrollWidth === dialog.clientWidth &&
-          dialog.scrollHeight === dialog.clientHeight &&
-          controls.length === 2 &&
-          [...controls].every((button) => {
-            const rect = button.getBoundingClientRect()
-            return rect.bottom <= bounds.bottom && rect.height >= 44
-          })
+    // Cada par aparece uma vez. A última fragrância permanece à direita ao trocar a coluna esquerda.
+    const ids = chapters.map(([id]) => id)
+    for (const [i, first] of ids.slice(0, -1).entries()) {
+      await picks.nth(0).selectOption(first)
+      for (const second of ids.slice(i + 1)) {
+        await picks.nth(1).selectOption(second)
+        const fit = await page.locator('#panel').evaluate(
+          (dialog, [first, second]) => {
+            const bounds = dialog.getBoundingClientRect()
+            const controls = dialog.querySelectorAll('.comparison-actions button')
+            const prices = dialog.querySelectorAll('.comparison-actions span')
+            return (
+              dialog.scrollWidth === dialog.clientWidth &&
+              dialog.scrollHeight === dialog.clientHeight &&
+              prices.length === 2 &&
+              [...prices].every(
+                (p) => p.textContent.replaceAll('\u00a0', ' ') === '200 mL · R$ 45,90',
+              ) &&
+              controls.length === 2 &&
+              [...controls].every((button, index) => {
+                const rect = button.getBoundingClientRect()
+                return (
+                  button.dataset.product === [first, second][index] &&
+                  rect.top >= bounds.top &&
+                  rect.bottom <= bounds.bottom &&
+                  rect.height >= 44
+                )
+              })
+            )
+          },
+          [first, second],
         )
-      })
-      expect(fit, `${size.width} px · ${id}`).toBe(true)
+        expect(fit, `${size.width} px · ${first} e ${second}`).toBe(true)
+      }
     }
+  }
+})
+
+test('sacola antiga conserva só as unidades de 200 mL ao novo preço', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'sencier.cart',
+      JSON.stringify([
+        { id: 'belle-ame', vol: 30, qty: 3 },
+        { id: 'libera', vol: 15, qty: 1 },
+        { id: 'noir-velvet', vol: 200, qty: 2 },
+      ]),
+    ),
+  )
+  await page.reload()
+  await open(page, 'cart')
+  await expect(page.locator('.cart-item')).toHaveCount(1)
+  await expect(page.locator('.cart-item')).toContainText('Noir Velvet')
+  await expect(page.locator('.totals')).toContainText('91,80')
+  const text = new URL(await page.locator('.cart-footer a').getAttribute('href')).searchParams.get(
+    'text',
+  )
+  expect(text).toContain('2 × Noir Velvet (200 mL)')
+  expect(text).not.toMatch(/(15|30) mL|desconto/i)
+})
+
+test('a oitava posição acompanha os filtros e leva ao teste de fragrâncias', async ({ page }) => {
+  await page.locator('.skip-wheel').click()
+  const card = page.locator('.guide-card')
+  await page.locator('[data-filter=floral]').click()
+  await expect(card).toBeHidden()
+  await page.locator('[data-filter=all]').click()
+  await expect(card).toBeVisible()
+  const last = page.locator('.product').last()
+  expect((await card.locator('.photo').boundingBox()).height).toBeCloseTo(
+    (await last.locator('.photo').boundingBox()).height,
+    0,
+  )
+  await card.click()
+  await expect(page.locator('dialog [data-answer]')).toHaveCount(7)
+})
+
+test('seletor compacto preserva sete imagens e o alinhamento ao mudar de perfume', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const selectors = page.locator('.scent-list button')
+  const positions = await selectors.evaluateAll(async (buttons) =>
+    Promise.all(
+      buttons.map(async (button) => {
+        const art = getComputedStyle(button, '::before')
+        const img = new Image()
+        img.src = art.backgroundImage.slice(5, -2)
+        await img.decode()
+        return button.getBoundingClientRect().y
+      }),
+    ),
+  )
+  expect(new Set(positions).size).toBe(1)
+  const y = (await page.locator('.story-action a').boundingBox()).y
+  for (const [id] of chapters) {
+    await page.locator('.scent-list [data-scent="' + id + '"]').click()
+    await expect(page.locator('.story-action a')).toHaveAttribute('data-product', id)
+    expect((await page.locator('.story-action a').boundingBox()).y).toBeCloseTo(y, 0)
   }
 })
