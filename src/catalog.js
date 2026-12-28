@@ -1,12 +1,10 @@
 // Valores em centavos.
-export const VOLUMES = {
-  200: { label: '200 mL', price: 6490, scale: 1.0 },
-  30: { label: '30 mL', price: 2890, scale: 0.78 },
-  15: { label: '15 mL', price: 1690, scale: 0.67 },
-}
+export const BOTTLE = { label: '200 mL', price: 4590 }
 
 export const FREE_SHIPPING = 14900
 export const WHATSAPP = '556296607121'
+
+const ingredients = 'Alcohol, Deionized Water, Galaxolide, Propylene Glycol, Parfum, Preservatives.'
 
 export const PRODUCTS = [
   {
@@ -25,6 +23,7 @@ export const PRODUCTS = [
       mid: 'Íris pallida, jasmim e flor de laranjeira',
       base: 'Baunilha, pralinê, patchouli e fava tonka',
     },
+    ingredients,
     ean: '7898642010018',
     layerWith: 'Doux Pistacchio',
   },
@@ -44,6 +43,7 @@ export const PRODUCTS = [
       mid: 'Flor de laranjeira e jasmim sambac',
       base: 'Baunilha de Madagascar, âmbar e almíscar',
     },
+    ingredients,
     ean: '7898642010025',
     layerWith: 'Belle Âme',
   },
@@ -63,6 +63,7 @@ export const PRODUCTS = [
       mid: 'Jasmim sambac e tuberosa',
       base: 'Fava tonka, cacau, sândalo e baunilha',
     },
+    ingredients,
     ean: '7898642010032',
     layerWith: 'Libéra',
   },
@@ -82,14 +83,70 @@ export const PRODUCTS = [
       mid: 'Peônia branca, jasmim e framboesa',
       base: 'Chantilly, marshmallow, fava tonka e cedro',
     },
+    ingredients,
     ean: '7898642010049',
     layerWith: 'Belle Âme',
   },
+  // Perfis olfativos aprovados pela marca com base nas fotos da campanha.
+  {
+    id: 'enigme',
+    profile: 'Pera, cítricos e flor de laranjeira.',
+    name: 'Énigme',
+    family: 'Floral Cítrico',
+    filter: 'floral',
+    liquid: '#E9C991',
+    liquidDeep: '#91532D',
+    liquidLight: '#FFF7DC',
+    desc: 'A pera e os cítricos abrem espaço para a flor de laranjeira, com um fundo de baunilha e âmbar.',
+    notes: {
+      top: 'Pera e cítricos',
+      mid: 'Flor de laranjeira',
+      base: 'Baunilha e âmbar',
+    },
+  },
+  {
+    id: 'rose-petillant',
+    profile: 'Rosa, flor de cerejeira e orvalho.',
+    name: 'Rosé Pétillant',
+    family: 'Floral Fresco',
+    filter: 'floral',
+    liquid: '#F2CBD0',
+    liquidDeep: '#9A475C',
+    liquidLight: '#FFEEF0',
+    desc: 'O frescor do orvalho encontra a delicadeza da flor de cerejeira e das pétalas de rosa.',
+    notes: {
+      top: 'Orvalho',
+      mid: 'Flor de cerejeira',
+      base: 'Pétalas de rosa',
+    },
+  },
+  {
+    id: 'praline',
+    profile: 'Avelã e caramelo com um toque de mel.',
+    name: 'Praliné',
+    family: 'Gourmand Ambarado',
+    filter: 'gourmand',
+    liquid: '#E6B36E',
+    liquidDeep: '#89431B',
+    liquidLight: '#FFF0D8',
+    desc: 'Avelã envolvida em caramelo e mel, com a suavidade do creme ao fundo.',
+    notes: {
+      top: 'Avelã',
+      mid: 'Caramelo e mel',
+      base: 'Creme',
+    },
+  },
 ]
+
+export const SCENTS = PRODUCTS
 
 export const KITS = [
   { id: 'trio', name: 'Trio Assinatura', items: ['belle-ame', 'libera', 'doux-pistacchio'] },
-  { id: 'quarteto', name: 'Quarteto Casa', items: PRODUCTS.map((p) => p.id) },
+  {
+    id: 'quarteto',
+    name: 'Quarteto Casa',
+    items: ['belle-ame', 'libera', 'noir-velvet', 'doux-pistacchio'],
+  },
 ]
 
 export const product = (id) => PRODUCTS.find((p) => p.id === id)
@@ -97,28 +154,18 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 export const money = (value) => currency.format(value / 100)
 
 export function totals(items) {
-  let count = 0,
-    full = 0,
-    subtotal = 0
-  for (const { vol, qty } of items) {
-    count += qty
-    if (vol === 200) full += qty
-    subtotal += VOLUMES[vol].price * qty
-  }
-  const discount = full >= 4 ? full * 1500 : full === 3 ? 3000 : 0
-  const total = subtotal - discount
-  return { count, subtotal, discount, total, remaining: Math.max(0, FREE_SHIPPING - total) }
+  const count = items.reduce((total, item) => total + item.qty, 0)
+  const total = count * BOTTLE.price
+  return { count, total, remaining: Math.max(0, FREE_SHIPPING - total) }
 }
 
 export function orderText(items) {
-  const { discount, total, remaining } = totals(items)
+  const { total, remaining } = totals(items)
   return [
     'Olá, Senciér Beauty! Gostaria de fazer este pedido:',
     ...items.map(
-      ({ id, vol, qty }) =>
-        `• ${qty} × ${product(id).name} (${vol} mL) — ${money(VOLUMES[vol].price * qty)}`,
+      ({ id, qty }) => `• ${qty} × ${product(id).name} (${BOTTLE.label}) — ${money(BOTTLE.price * qty)}`,
     ),
-    ...(discount ? [`Desconto aplicado: − ${money(discount)}`] : []),
     `Total dos produtos: ${money(total)}`,
     remaining ? 'Pode confirmar o frete para meu endereço?' : 'Frete grátis.',
   ].join('\n')
@@ -127,7 +174,15 @@ export function orderText(items) {
 export const questions = [
   {
     title: 'Quando você mais gosta de usar perfume?',
-    options: ['Ao longo do dia', 'Logo pela manhã', 'Em uma noite especial', 'Numa tarde tranquila'],
+    options: [
+      'Ao longo do dia',
+      'Logo pela manhã',
+      'Em uma noite especial',
+      'Numa tarde tranquila',
+      'Depois de um passeio ao sol',
+      'Logo após o banho',
+      'Em dias mais frios',
+    ],
   },
   {
     title: 'Que combinação desperta sua curiosidade?',
@@ -136,6 +191,9 @@ export const questions = [
       'Lavanda e flor de laranjeira',
       'Jasmim, café e cacau',
       'Pistache e chantilly',
+      'Pera e flor de laranjeira',
+      'Pétalas de rosa e flor de cerejeira',
+      'Avelã, caramelo e mel',
     ],
   },
   {
@@ -145,6 +203,9 @@ export const questions = [
       'O frescor de um banho',
       'Uma presença intensa',
       'Uma sensação de aconchego',
+      'Um brilho cítrico',
+      'Um floral delicado',
+      'A doçura do caramelo',
     ],
   },
 ]
@@ -154,41 +215,3 @@ export function match(answers) {
   const [occasion, notes, impression] = answers
   return PRODUCTS[occasion === impression ? occasion : notes]
 }
-
-// As duas propostas participam da experiência editorial, sem preço ou SKU.
-const previews = [
-  {
-    id: 'ambre-caramel',
-    name: 'Ambre Caramel',
-    family: 'Gourmand Ambarado',
-    inspiration: 'Cheirosa 71',
-    preview: true,
-    liquid: '#F1B368',
-    liquidLight: '#FFF0D1',
-    liquidDeep: '#945327',
-    desc: 'Caramelo com um toque de sal, macadâmia tostada e o calor da baunilha.',
-    notes: {
-      top: 'Baunilha caramelizada e flor de sal',
-      mid: 'Macadâmia tostada e chocolate branco',
-      base: 'Fava tonka e flor de coco',
-    },
-  },
-  {
-    id: 'sol-dore',
-    name: 'Sol Doré',
-    family: 'Gourmand Solar',
-    inspiration: 'Cheirosa 62',
-    preview: true,
-    liquid: '#EDCE79',
-    liquidLight: '#FFF7D6',
-    liquidDeep: '#97541C',
-    desc: 'Pistache e amêndoa abrem caminho para o jasmim e um fundo de caramelo salgado.',
-    notes: {
-      top: 'Pistache e amêndoa',
-      mid: 'Jasmim e heliotrópio',
-      base: 'Caramelo salgado, baunilha e sândalo',
-    },
-  },
-]
-
-export const SCENTS = [...PRODUCTS, ...previews]

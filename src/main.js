@@ -31,7 +31,7 @@ import {
   PRODUCTS,
   FREE_SHIPPING,
   WHATSAPP,
-  VOLUMES,
+  BOTTLE,
   KITS,
   product,
   money,
@@ -71,9 +71,9 @@ const icon = (name) =>
   createElement(icons[name], { 'aria-hidden': 'true', 'stroke-width': 1.55 }).outerHTML
 const $ = (selector, base = document) => base.querySelector(selector)
 const $$ = (selector, base = document) => [...base.querySelectorAll(selector)]
-const price = (vol) => money(VOLUMES[vol].price)
+const price = money(BOTTLE.price)
 const img = (p, lazy = false) =>
-  `<img src="./images/${p.id}.webp" alt="${p.name}" ${lazy ? 'loading="lazy"' : ''}>`
+  `<img data-photo="${p.id}" src="./images/${p.id}.webp" alt="${p.name}" ${lazy ? 'loading="lazy"' : ''}>`
 const storage = {
   read(key, fallback) {
     try {
@@ -96,11 +96,7 @@ const restoreArray = (key) => {
 }
 const cart = restoreArray('cart').filter(
   (item) =>
-    item &&
-    product(item.id) &&
-    [15, 30, 200].includes(item.vol) &&
-    Number.isSafeInteger(item.qty) &&
-    item.qty > 0,
+    item && product(item.id) && item.vol === 200 && Number.isSafeInteger(item.qty) && item.qty > 0,
 )
 const saved = new Set(restoreArray('saved').filter((id) => product(id)))
 const panel = $('#panel')
@@ -108,7 +104,6 @@ const menu = $('#collection-menu')
 const trigger = $('#open-collection')
 const mobile = window.matchMedia('(max-width:700px)')
 let productOrigin,
-  volume = 200,
   answers = []
 $$('[data-icon]').forEach((el) => {
   el.outerHTML = icon(el.dataset.icon)
@@ -132,7 +127,7 @@ function sync() {
 }
 
 function card(p) {
-  // As duas famílias gourmand compartilham o filtro Doces. Belle Âme também é floral.
+  // Belle Âme participa tanto de Doces como de Florais.
   const profiles = p.family.includes('Gourmand') ? [p.filter, 'gourmand'] : [p.filter]
   const url = '#produto/' + p.id
   return `<article class="product" data-family="${[...new Set(profiles)].join(' ')}" aria-labelledby="name-${p.id}">
@@ -150,20 +145,20 @@ function card(p) {
       <p>${p.profile}</p>
     </div>
     <div class="card-buy">
-      <div class="price"><span>${VOLUMES[200].label}</span> <strong>${price(200)}</strong></div>
-      <button class="round icon" data-add="${p.id}" aria-label="Adicionar ${p.name} de 200 mL à sacola">${icon('Plus')}</button>
+      <div class="price"><span>${BOTTLE.label}</span> <strong>${price}</strong></div>
+      <button class="round icon" data-add="${p.id}" aria-label="Adicionar ${p.name} de ${BOTTLE.label} à sacola">${icon('Plus')}</button>
     </div>
   </article>`
 }
 function kitCard(kit) {
-  const { total, subtotal, discount } = totals(kit.items.map((id) => ({ id, vol: 200, qty: 1 })))
+  const total = kit.items.length * BOTTLE.price
   const names = kit.items.map((id) => product(id).name)
   const last = names.pop()
   return `<article class="kit">
     <div class="kit-picture">${img(kit, true)}</div>
-    <div class="kit-caption"><h3>${kit.name}</h3><span>${kit.items.length} × 200 mL</span></div>
+    <div class="kit-caption"><h3>${kit.name}</h3><span>${kit.items.length} × ${BOTTLE.label}</span></div>
     <p>${names.join(', ')} e ${last}</p>
-    <div class="kit-price"><div><s>${money(subtotal)}</s> ${money(total)}<small>Economize ${money(discount)}</small></div>
+    <div class="kit-price"><div>${money(total)}</div>
     <button class="btn" data-kit="${kit.id}">Adicionar ${kit.id} ${icon('Plus')}</button></div>
   </article>`
 }
@@ -176,6 +171,7 @@ function filter(family) {
       el.hidden = family !== 'all' && !el.dataset.family.split(' ').includes(family)
     })
     const count = cards.filter((el) => !el.hidden).length
+    $('.guide-card').hidden = family !== 'all'
     $('.products').dataset.count = count
     $('#filtered').textContent = count === 1 ? '1 fragrância' : count + ' fragrâncias'
   })
@@ -240,7 +236,7 @@ function navMenu() {
 
 function result(p, description = `<small>${p.profile}</small>`) {
   return `<div class="result"><button data-product="${p.id}">
-    ${img(p)}<span>${p.name}${description}<small>${VOLUMES[200].label} · ${price(200)}</small></span>
+    ${img(p)}<span>${p.name}${description}<small>${BOTTLE.label} · ${price}</small></span>
   </button>${favorite(p)}</div>`
 }
 function favorites() {
@@ -300,14 +296,12 @@ let modelSize
 function productPanel(id) {
   modelSize?.disconnect()
   const p = product(id)
-  volume = 200
   const back = backLabels[productOrigin?.view]
   show(
     'product',
     `${closeButton}<div class="detail">
     <div class="preview">
-      ${img(p)}
-      <small class="photo-caption" hidden>Foto de 200 mL</small>
+      ${p.id === 'noir-velvet' ? '<img src="./images/campanha-noir-velvet.webp" alt="Noir Velvet">' : img(p)}
       <div class="model" role="group" aria-label="Dossiê 360°" hidden style="--tint:${p.liquid}">
         <div class="model-header">
           <button class="flip" type="button">Ver verso</button>
@@ -334,13 +328,11 @@ function productPanel(id) {
       <dl>${Object.entries(phases)
         .map(([key, name]) => `<div><dt>${name}</dt><dd>${p.notes[key]}</dd></div>`)
         .join('')}</dl>
-      <div class="sizes" role="group" aria-label="Volume">
-        ${[200, 30, 15].map((v) => `<button data-volume="${v}" aria-pressed="${v === volume}">${VOLUMES[v].label}</button>`).join('')}
-      </div>
-      <button class="btn buy" data-buy="${p.id}">Adicionar à sacola <span>${price(volume)}</span></button>
-      <details><summary>Uso e composição</summary>
+      <p class="size-label">Body splash · ${BOTTLE.label}</p>
+      <button class="btn buy" data-buy="${p.id}">Adicionar à sacola <span>${price}</span></button>
+      <details><summary>${p.ingredients ? 'Uso e composição' : 'Modo de uso'}</summary>
         <p>Borrife a 15 cm da pele. Uso externo. Evite olhos, mucosas e pele irritada. Em caso de irritação, suspenda o uso. Inflamável. Conserve longe de calor e do alcance de crianças.</p>
-        <p>Alcohol, Deionized Water, Galaxolide, Propylene Glycol, Parfum, Preservatives.</p>
+        ${p.ingredients ? `<p>${p.ingredients}</p>` : ''}
       </details>
     </div></div>`,
   )
@@ -384,21 +376,11 @@ function productPanel(id) {
   function draw(degrees) {
     if (!canvas.isConnected || !panel.open || model.hidden) return
     rendered = degrees
-    drawBottle3D(canvas, texture, p, rendered, volume)
+    drawBottle3D(canvas, texture, p, rendered)
     reading.hidden = !showsBack(rendered)
   }
   const showsBack = (degrees) => Math.abs(Math.abs(degrees % 360) - 180) <= 32
   modelSize = new ResizeObserver(() => draw(rendered))
-  const sizes = $$('[data-volume]', panel)
-  for (const button of sizes) {
-    button.onclick = () => {
-      volume = Number(button.dataset.volume)
-      sizes.forEach((el) => el.setAttribute('aria-pressed', button === el))
-      $('.buy span').textContent = price(volume)
-      $('.photo-caption').hidden = volume === 200
-      draw(rendered)
-    }
-  }
   // O alcance do controle é contínuo. Só as setas e o atalho de face interpolam.
   function rotate(deg, animate = false) {
     cancelAnimationFrame(frame)
@@ -449,7 +431,7 @@ function quiz() {
       'quiz',
       `${heading('Sua assinatura')}<div class="quiz-result">
       ${img(p)}<h3>${p.name}</h3><p>${p.desc}</p>
-      <p>Para combinar na pele, experimente com <em>${p.layerWith}</em>.</p>
+      ${p.layerWith ? `<p>Para combinar na pele, experimente com <em>${p.layerWith}</em>.</p>` : ''}
       <button class="btn" data-product="${p.id}">Ver fragrância ${icon('ArrowRight')}</button>
       <button class="text-link" data-open="quiz">Refazer quiz</button></div>`,
     )
@@ -467,15 +449,15 @@ function quiz() {
   )
 }
 
-function add(id, vol) {
-  const row = cart.find((i) => i.id === id && i.vol === vol)
+function add(id) {
+  const row = cart.find((i) => i.id === id)
   if (row) row.qty++
-  else cart.push({ id, vol, qty: 1 })
+  else cart.push({ id, vol: 200, qty: 1 })
 }
-function cartLine({ id, qty, vol }, i) {
+function cartLine({ id, qty }, i) {
   const p = product(id)
   return `<article class="cart-item">${img(p)}
-    <div><h3>${p.name}</h3><small>Body splash · ${vol} mL</small>
+    <div><h3>${p.name}</h3><small>Body splash · ${BOTTLE.label}</small>
       <div class="qty">
         <button class="icon" data-adjust="-1" data-row="${i}" aria-label="Diminuir ${p.name}" ${qty === 1 ? 'disabled' : ''}>${icon('Minus')}</button>
         <span>${qty}</span>
@@ -483,12 +465,12 @@ function cartLine({ id, qty, vol }, i) {
       </div>
     </div>
     <div><button class="icon" data-adjust="0" data-row="${i}" aria-label="Remover ${p.name}">${icon('Trash2')}</button>
-    <span>${money(VOLUMES[vol].price * qty)}</span></div>
+    <span>${money(BOTTLE.price * qty)}</span></div>
   </article>`
 }
 function bag(restoreFocus) {
   sync()
-  const { discount, subtotal, total, remaining } = totals(cart)
+  const { total, remaining } = totals(cart)
   const scroll = restoreFocus ? $('.cart-lines')?.scrollTop : 0
   if (!cart.length)
     return show(
@@ -504,7 +486,6 @@ function bag(restoreFocus) {
     <div class="cart-lines">${cart.map(cartLine).join('')}</div>
     <div class="cart-footer">
       <div class="totals" aria-live="polite">
-        ${discount ? `<p>Subtotal <span>${money(subtotal)}</span></p><p>Desconto do kit <span>− ${money(discount)}</span></p>` : ''}
         <p><strong>Total dos produtos</strong><strong>${money(total)}</strong></p>
       </div>
       <a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText(cart))}" target="_blank" rel="noopener noreferrer">Abrir pedido no WhatsApp ${icon('ArrowUpRight')}</a>
@@ -603,11 +584,11 @@ document.addEventListener('click', (event) => {
     if (panel.open && panel.dataset.view === 'saved') favorites()
   }
   if (data.add || data.buy) {
-    add(data.add || data.buy, data.add ? 200 : volume)
+    add(data.add || data.buy)
     bag()
   }
   if (data.kit) {
-    KITS.find((k) => k.id === data.kit).items.forEach((id) => add(id, 200))
+    KITS.find((k) => k.id === data.kit).items.forEach(add)
     bag()
   }
   if (data.adjust) {

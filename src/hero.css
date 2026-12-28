@@ -1,8 +1,8 @@
-/* O percurso tem cinco intervalos e uma única cena no topo. */
+/* O percurso tem um intervalo por troca e uma única cena no topo. */
 #composicoes {
   --pane: calc(100svh - var(--header) - var(--dock, 0px));
   --step: clamp(225px, 38svh, 396px);
-  height: calc(var(--pane) + 5 * var(--step));
+  height: calc(var(--pane) + (var(--scenes, 7) - 1) * var(--step));
 }
 .story {
   position: sticky;
@@ -70,18 +70,21 @@
   z-index: 1;
 }
 .scent-name {
-  font-size: clamp(62px, 6.95vw, 108px);
+  font-size: clamp(58px, 6.3vw, 100px);
   font-weight: 400;
   letter-spacing: -0.048em;
   line-height: 1;
+}
+.story:is([data-scent='enigme'], [data-scent='libera'], [data-scent='praline']) .scent-name {
+  font-size: min(5.5vw, 86px);
 }
 .scent-name em {
   display: block;
   font-weight: 400;
 }
 .story[data-scent='doux-pistacchio'] .scent-name,
-.story[data-scent='ambre-caramel'] .scent-name {
-  font-size: min(5.2vw, 82px);
+.story[data-scent='rose-petillant'] .scent-name {
+  font-size: min(5.1vw, 78px);
 }
 .family {
   margin-top: 22px;
@@ -119,7 +122,7 @@
   --depth-x: 0px;
   --depth-y: 0px;
   --drift: 0;
-  height: min(88%, 35vw, 540px);
+  height: min(87%, 34vw, 520px);
 }
 .flacons {
   transform-origin: 50% 90%;
@@ -168,7 +171,9 @@
   padding-left: clamp(22px, 4vw, 66px);
 }
 .pyramid div + div {
-  margin-top: clamp(20px, 3.7svh, 44px);
+  margin-top: clamp(16px, 2.45svh, 27px);
+  padding-top: clamp(16px, 2.45svh, 27px);
+  border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
 }
 .pyramid dt {
   font: 450 clamp(23px, 2vw, 32px)/1.25 var(--display);
@@ -183,7 +188,7 @@
 }
 .scent-list {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--scenes, 7), minmax(0, 1fr));
   align-items: end;
   color: var(--scene-ink);
 }
@@ -216,6 +221,16 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* O brilho percorre apenas a parede do frasco. */
+  .in-view .flacon:not(.catalog-photo)::after {
+    content: '';
+    position: absolute;
+    inset: 31% 5% 5%;
+    background: linear-gradient(100deg, transparent 38%, #fff8e35e 46%, #fff9ef15 55%, transparent 62%);
+    translate: var(--shine, 0%) 0;
+    opacity: 0.56;
+    pointer-events: none;
+  }
   .story.in-view :is(.flacons, .crescent, .ingredients, .accord.current span) {
     will-change: transform;
   }
@@ -254,12 +269,12 @@
 }
 @media (min-width: 701px) {
   .scent-name {
-    min-height: min(13.9vw, 216px);
-    align-content: center;
+    min-height: min(12.6vw, 200px);
+    align-content: end;
   }
   .family {
     min-height: 2.7em;
-    margin-top: 12px;
+    margin-top: 20px;
   }
   .story-action {
     min-height: 74px;
@@ -278,7 +293,10 @@
     padding-inline: 14px;
   }
   .scent-name {
-    font-size: 6.9vw;
+    font-size: 6.3vw;
+  }
+  .controls {
+    inset-inline: 0;
   }
   .pyramid {
     padding-left: 2vw;
@@ -287,16 +305,97 @@
     font-size: 14px;
   }
   .scent-list button {
-    font-size: 13px;
+    font-size: clamp(12px, 1.45vw, 15px);
+    line-height: 1.25;
+  }
+}
+/* Em tablets verticais o centro ganha altura e as três fases dividem uma linha. */
+@media (min-width: 701px) and (max-width: 1100px) and (max-aspect-ratio: 9/10) {
+  .story-frame {
+    padding-block: 3svh;
+    gap: 1.5svh;
+  }
+  .story-content {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 2svh 20px;
+  }
+  .story-primary {
+    display: contents;
+  }
+  .story-copy,
+  .orbit,
+  .pyramid {
+    grid-column: 1 / -1;
+  }
+  .story-copy {
+    grid-row: 1;
+    text-align: center;
+  }
+  .story .story-copy .scent-name {
+    font-size: min(8.6vw, 78px);
+    min-height: 0;
+    line-height: 1.16;
+  }
+  .scent-name em {
+    display: inline;
+  }
+  .family {
+    min-height: 0;
+    margin-top: 10px;
+  }
+  .orbit {
+    grid-row: 2;
+  }
+  .composition {
+    height: min(84%, 58vw);
+  }
+  .controls {
+    inset-inline: 6%;
+  }
+  .pyramid {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-left: 0;
+  }
+  .pyramid div {
+    padding: 0 16px;
+    text-align: center;
+  }
+  .pyramid dd {
+    min-height: 2.84em;
+  }
+  .pyramid div + div {
+    margin: 0;
+    padding-top: 0;
+    border-top: none;
+    border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  }
+  .story-action,
+  .skip-wheel {
+    grid-row: 4;
+    margin: 0;
+  }
+  .story-action {
+    min-height: 0;
+    justify-self: end;
+  }
+  .story-action .btn {
+    margin: 0;
+    padding-inline: 22px;
+  }
+  .skip-wheel {
+    justify-self: start;
   }
 }
 @media (max-width: 700px) {
   .story-frame {
-    padding-block: 14px 10px;
-    gap: 8px;
+    padding-block: 18px 12px;
+    gap: 12px;
   }
   .story-content {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto 1fr;
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     gap: 10px;
     text-align: center;
@@ -313,7 +412,8 @@
     grid-row: 1;
   }
   .scent-name,
-  .story[data-scent='ambre-caramel'] .scent-name,
+  .story:is([data-scent='enigme'], [data-scent='libera'], [data-scent='praline']) .scent-name,
+  .story[data-scent='rose-petillant'] .scent-name,
   .story[data-scent='doux-pistacchio'] .scent-name {
     font-size: clamp(32px, 11.3vw, 56px);
     line-height: 1.15;
@@ -324,13 +424,13 @@
   }
   .family {
     margin-top: 5px;
-    font-size: 15px;
+    font-size: clamp(13px, 3.85vw, 15px);
   }
   .orbit {
     grid-row: 2;
   }
   .composition {
-    height: min(86%, 74vw, 370px);
+    height: min(82%, 75vw, 370px);
   }
   .controls {
     inset-inline: 0;
@@ -340,7 +440,8 @@
   }
   .pyramid {
     grid-row: 3;
-    padding: 0;
+    padding: 10px 0 6px;
+    border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
     text-align: left;
     margin: auto;
     width: min(100%, 440px);
@@ -352,7 +453,9 @@
     align-items: baseline;
   }
   .pyramid div + div {
-    margin-top: 6px;
+    margin-top: 5px;
+    border: none;
+    padding: 0;
   }
   .pyramid dt {
     font:
@@ -371,12 +474,12 @@
   }
   .story-action {
     grid-column: 1;
-    justify-self: end;
+    justify-self: stretch;
   }
   .story-action .btn {
     margin: 0;
     min-height: 46px;
-    padding-inline: 12px;
+    padding-inline: clamp(12px, 4vw, 28px);
     white-space: nowrap;
     gap: 10px;
   }
@@ -386,25 +489,41 @@
     justify-self: center;
     font-size: 14px;
   }
-  .story:has(.story-action a[hidden]) .skip-wheel {
-    grid-column: 1/-1;
-  }
   .scent-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--scenes, 7), minmax(0, 1fr));
+    width: min(100%, 422px);
+    margin-inline: auto;
+    align-items: center;
   }
   .scent-list button {
-    min-height: 44px;
-    font-size: clamp(12px, 3.25vw, 14px);
+    min-height: 48px;
+    font-size: 0;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .scent-list button:before {
-    display: none;
+    position: static;
+    width: min(8vw, 36px);
+    height: auto;
+    aspect-ratio: 1;
+    background: var(--swatch) center / contain no-repeat;
+    opacity: 0.78;
+    transition:
+      transform 320ms var(--motion),
+      opacity 200ms;
+  }
+  .scent-list button[aria-pressed='true']:before {
+    transform: translateY(-2px) scale(1.1);
+    opacity: 1;
   }
   .scent-list button:after {
-    inset-inline: 14%;
-    bottom: 3px;
+    inset-inline: 18%;
+    bottom: 0;
   }
 }
-@media (max-width: 700px) and (max-height: 749px) {
+@media (max-width: 700px) and (max-height: 685px) {
   .pyramid {
     display: none;
   }
@@ -425,9 +544,6 @@
   }
   .skip-wheel svg {
     display: none;
-  }
-  .scent-list button {
-    font-size: 11.8px;
   }
 }
 #composicoes.manual {

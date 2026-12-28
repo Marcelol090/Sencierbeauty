@@ -1,4 +1,4 @@
-import { PRODUCTS, VOLUMES, money } from './catalog.js'
+import { PRODUCTS, BOTTLE, money } from './catalog.js'
 
 export const phases = { top: 'Saída', mid: 'Coração', base: 'Fundo' }
 const plants = {
@@ -25,9 +25,8 @@ export const plantIndex = `<div class="plant-index" role="group" aria-label="Bus
 
 // O texto livre serve só para filtrar. O resultado é composto com os dados do catálogo.
 function findScents(query) {
-  const words = normalize(query)
-    .split(/[\s,;]+/)
-    .filter(Boolean)
+  const term = normalize(query)
+  const words = term.split(/[\s,;]+/).filter(Boolean)
   const matches = []
   for (const p of PRODUCTS) {
     const text = normalize(
@@ -48,7 +47,10 @@ function findScents(query) {
         words.some((word) => word.length >= 3 && normalize(p.notes[key]).includes(word)),
       )
       .map(([key, name]) => `<small><b>${name}</b> · ${p.notes[key]}</small>`)
-    matches.push({ p, description: details.join('') || `<small>${p.profile}</small>` })
+    const result = { p, description: details.join('') || `<small>${p.profile}</small>` }
+    // A busca sem acento também encontra a nota pralinê de Belle Âme.
+    if (term === normalize(p.name)) matches.unshift(result)
+    else matches.push(result)
   }
   return matches
 }
@@ -120,7 +122,6 @@ export function renderComparison(panel, pair) {
       .map((name) => (common.has(normalize(name)) ? `<strong>${name}</strong>` : name))
       .join('')
   const cells = (content) => pair.map((p) => `<td>${content(p)}</td>`).join('')
-  const volume = VOLUMES[200]
   panel.querySelectorAll('.comparison select').forEach((select, i) => {
     select.value = pair[i].id
     select.nextElementSibling.textContent = pair[i].name
@@ -138,7 +139,7 @@ export function renderComparison(panel, pair) {
     ${common.size ? `<tr class="legend"><td colspan="2">As duas têm <strong>${matches}</strong>.</td></tr>` : ''}
     <tr class="comparison-actions">${cells(
       (p) => `
-      <span>${volume.label} · ${money(volume.price)}</span>
+      <span>${BOTTLE.label} · ${money(BOTTLE.price)}</span>
       <button class="btn" data-product="${p.id}" aria-label="Ver detalhes de ${p.name}">Ver detalhes</button>`,
     )}
     </tr>`

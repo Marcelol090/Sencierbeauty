@@ -70,7 +70,7 @@
   --columns: 4;
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  gap: 48px var(--gutter);
+  gap: clamp(32px, 4vw, 60px) var(--gutter);
 }
 #products {
   display: contents;
@@ -79,6 +79,47 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  min-width: 0;
+  color: var(--ink);
+}
+.guide-card .photo {
+  display: block;
+  border-radius: 50% 50% var(--radius) var(--radius) / 40% 40% var(--radius) var(--radius);
+  overflow: hidden;
+}
+.guide-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s var(--motion);
+}
+.guide-card:is(:hover, :focus-visible) img {
+  transform: scale(1.04);
+}
+.guide-title {
+  font: 450 clamp(22px, 2vw, 32px)/1.22 var(--display);
+  margin-top: 16px;
+  text-wrap: balance;
+}
+.guide-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rose);
+  min-height: 44px;
+  margin-top: auto;
+  font-weight: 550;
+}
+.guide-link svg {
+  width: 18px;
 }
 .product-meta {
   margin-top: 16px;
@@ -133,7 +174,7 @@
   width: 20px;
   height: 20px;
 }
-@media (max-width: 1100px) {
+@media (max-width: 940px) {
   .products {
     --columns: 2;
   }
@@ -190,6 +231,10 @@
   .save svg {
     width: 20px;
     height: 20px;
+  }
+  .guide-title {
+    margin-top: 12px;
+    font-size: clamp(20px, 5.2vw, 26px);
   }
   .product-meta {
     margin-top: 12px;
@@ -256,19 +301,24 @@
   --heart: 100% 2.8%;
   --base: 33.3333% 100%;
 }
-[data-scent='ambre-caramel'] {
-  --tint: #dfa069;
+[data-scent='praline'] {
+  --tint: #eab478;
   --detail: 50% 100%;
-  --heart: 0 50%;
-  --base: 66.6667% 100%;
+  --heart: 33.3333% 100%;
+  --base: 0 50%;
 }
-[data-scent='sol-dore'] {
-  --tint: #ffdc77;
+[data-scent='enigme'] {
+  --tint: #e6d7a7;
+  --detail: 100% 0;
+  --heart: 0 2.8%;
+  --base: 0 100%;
+}
+[data-scent='rose-petillant'] {
+  --tint: #f4b8c8;
   --detail: 100% 100%;
-  --heart: 33.3333% 50%;
-  --base: 100% 100%;
+  --heart: 100% 2.8%;
+  --base: 0 2.8%;
 }
-
 .wheel {
   display: grid;
   place-items: center;
@@ -318,10 +368,10 @@
 }
 .crescent {
   position: absolute;
-  width: 122%;
+  width: 114%;
   aspect-ratio: 1.5;
-  top: 8%;
-  left: -11%;
+  top: 9%;
+  left: -7%;
   background: url('/images/meia-lua.webp') center / contain no-repeat;
   translate: calc(var(--depth-x) - var(--pull) * 5%) calc(var(--depth-y) + var(--drift) * 4%);
   transition: translate 0.36s ease-out;
@@ -419,15 +469,13 @@
   background-image: url('/images/acentos.webp');
   background-size: 300% 200%;
 }
-/* Em Libéra, a lavanda abre a composição. Em Sol Doré, o pistache. */
+/* Em Libéra, a lavanda abre a composição. */
 .accord[data-scent='libera'] .accent::before {
   background-image: url('/images/acordes.webp');
   background-size: 400% 300%;
   background-position: 66.6667% 2.8%;
 }
-.accord[data-scent='sol-dore'] .accent::before {
-  background-position: 0 100%;
-}
+
 .heart {
   --art: var(--heart);
   --turn: 16deg;
@@ -498,11 +546,7 @@
       opacity: 0.6;
     }
   }
-  .sizes button {
-    transition:
-      background-color var(--quick) ease,
-      border-color var(--quick) ease;
-  }
+
   .nav-drop svg {
     transition: transform var(--reveal) var(--motion);
   }
@@ -545,12 +589,7 @@
         transform: translateY(5%);
       }
     }
-    @keyframes lay-paper {
-      from {
-        transform: scaleY(1.26);
-      }
-    }
-    /* Nos kits, só o cetim e o recorte de papel se movem. As fotos
+    /* Nos kits, só o cetim se move. As fotos
        entram enquanto os quatro retratos ainda estão em transição. */
     .ritual {
       view-timeline-name: --frame;
@@ -568,15 +607,6 @@
       animation: lift-silk linear both;
       animation-timeline: --spread;
       animation-range: cover;
-    }
-    #kits {
-      view-timeline-name: --kits;
-    }
-    .sets-intro::after {
-      transform-origin: top;
-      animation: lay-paper linear both;
-      animation-timeline: --kits;
-      animation-range: entry 6% entry 74%;
     }
   }
 }

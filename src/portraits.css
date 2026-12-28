@@ -115,6 +115,32 @@
   --scene: 100% 100%;
 }
 
+/* Luz de estúdio difusa para as três novas cores da coleção. */
+.portrait:is([data-scent='enigme'], [data-scent='rose-petillant'], [data-scent='praline'])
+  .arch::before {
+  background: url('/images/luz.webp') center / 100% 100%;
+  /* A luz é composta no próprio fundo antes do movimento do arco. */
+  background-color: var(--tint);
+  background-blend-mode: luminosity;
+  opacity: 0.64;
+}
+.portrait[data-scent='rose-petillant'] .trail,
+.accord[data-scent='rose-petillant'] .base-note {
+  width: 15%;
+  rotate: 70deg;
+}
+.portrait[data-scent='praline'] .opening {
+  top: 34%;
+}
+.portrait[data-scent='praline'] .trail {
+  left: 15%;
+}
+.portrait[data-scent='enigme'] .blossom {
+  rotate: 25deg;
+}
+.portrait[data-scent='rose-petillant'] .blossom {
+  bottom: 3%;
+}
 /* Os três recortes seguem os ingredientes de cada frasco, com movimentos
    independentes do frasco e da sombra de contato. */
 .portrait[data-scent='libera'] .opening {

@@ -1,4 +1,4 @@
-import { SCENTS, VOLUMES, money } from './catalog.js'
+import { SCENTS, BOTTLE, money } from './catalog.js'
 import { createSilk } from './silk.js'
 import { play, reduced, transitionIn } from './motion.js'
 import { makeSpray } from './spray.js'
@@ -73,11 +73,8 @@ function buildScene(p, i) {
   }
   function fallback() {
     img.onerror = null
-    if (p.preview) img.hidden = true
-    else {
-      holder.classList.add('catalog-photo')
-      img.src = picture(p.id)
-    }
+    holder.classList.add('catalog-photo')
+    img.src = picture(p.id)
   }
   img.onerror = fallback
   if (img.complete && !img.naturalWidth) fallback()
@@ -98,9 +95,12 @@ function buildScene(p, i) {
 
 export function startExperience() {
   const region = $('#composicoes')
+  region.style.setProperty('--scenes', count)
   const stage = $('.story')
   const wheel = $('.wheel')
   const composition = $('.composition')
+  const bottles = $('.flacons')
+  const garden = $('.garden')
   const action = $('.story-action a')
   const title = $('.scent-name')
   const rows = all('.pyramid dd')
@@ -111,12 +111,16 @@ export function startExperience() {
     const button = document.createElement('button')
     button.textContent = p.name
     button.dataset.scent = p.id
+    button.style.setProperty(
+      '--swatch',
+      'url("' + new URL(picture('notas-' + p.id), document.baseURI).href + '")',
+    )
     button.setAttribute('aria-label', p.name)
     button.onclick = () => select(i)
     $('.scent-list').append(button)
     return button
   })
-  const price = money(VOLUMES[200].price)
+  const price = money(BOTTLE.price)
   let current = -1,
     step = 0,
     frame,
@@ -151,22 +155,14 @@ export function startExperience() {
       emphasis.textContent = rest.join(' ')
       title.append(' ', emphasis)
     }
-    $('.family').textContent =
-      (p.preview ? 'Prévia de body splash ' : 'Body splash ') + p.family.toLowerCase()
+    $('.family').textContent = 'Body splash ' + p.family.toLowerCase() + ' · ' + BOTTLE.label
     rows.forEach((row, j) => {
       row.textContent = Object.values(p.notes)[j]
       if (animate) transitionIn(row, { y: sign * (10 + j * 4), duration: 360 + j * 95 })
     })
-    action.hidden = !!p.preview
-    if (p.preview) {
-      action.removeAttribute('data-product')
-      action.removeAttribute('href')
-      $('span', action).textContent = ''
-    } else {
-      action.dataset.product = p.id
-      action.href = '#produto/' + p.id
-      $('span', action).textContent = price
-    }
+    action.dataset.product = p.id
+    action.href = '#produto/' + p.id
+    $('span', action).textContent = price
     options.forEach((node, j) => node.setAttribute('aria-pressed', j === i))
     if (!animate || !previous || reduced.matches) return
     transitionIn($('.story-copy'), { x: sign * 24, duration: 430 })
@@ -216,9 +212,9 @@ export function startExperience() {
     composition.style.setProperty('--depth-x', x + 'px')
     composition.style.setProperty('--depth-y', y + 'px')
     composition.style.setProperty('--pull', shift)
-    $('.flacons').style.transform =
-      `translate3d(${shift * 20 - phase * 4}%,${-Math.abs(wave) * 4}%,0) rotate(${shift * 12 - phase * 7}deg) scale(${1 + 0.055 * Math.abs(wave)})`
-    $('.garden').style.transform = `translate3d(${-x * 0.75}px,${wave * 2}%,0) scale(1.06)`
+    bottles.style.setProperty('--shine', (phase * 22 + shift * 28 + x * 0.65).toFixed(1) + '%')
+    bottles.style.transform = `translate3d(${shift * 20 - phase * 3.2}%,${-Math.abs(wave) * 4}%,0) rotate(${shift * 11 - phase * 5.5}deg) scale(${1 + 0.055 * Math.abs(wave)})`
+    garden.style.transform = `translate3d(${-x * 0.75}px,${wave * 2}%,0) scale(1.06)`
     light(position / (count - 1))
   }
   function schedule() {

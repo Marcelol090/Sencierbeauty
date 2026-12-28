@@ -1,6 +1,6 @@
 // Frasco de revolução em projeção ortográfica. A face anterior usa a mesma
 // arte da vitrine e o verso é uma ficha ilustrativa para leitura em 360°.
-import { VOLUMES } from './catalog.js'
+import { BOTTLE } from './catalog.js'
 
 const textures = new Map()
 const fullTurn = Math.PI * 2
@@ -20,7 +20,7 @@ export const LABEL = {
   ],
 }
 
-function backLabel(stock, p, volume) {
+function backLabel(stock, p) {
   const ctx = stock.getContext('2d')
   const w = stock.width
   ctx.fillStyle = '#fff6eb'
@@ -51,18 +51,17 @@ function backLabel(stock, p, volume) {
   })
   ctx.fillRect(w / 2 - 22, 456, 44, 1)
   ctx.font = '600 18px Archivo,sans-serif'
-  ctx.fillText(p.preview ? 'PRÉVIA' : VOLUMES[volume].label, w / 2, 504)
+  ctx.fillText(BOTTLE.label, w / 2, 504)
 }
 
-function textureFor(image, p, volume) {
-  const key = p.id + '-' + volume
-  if (textures.has(key)) return textures.get(key)
+function textureFor(image, p) {
+  if (textures.has(p.id)) return textures.get(p.id)
   const panoramic = document.createElement('canvas')
   panoramic.width = 1024
   panoramic.height = bodyHeight
   const ctx = panoramic.getContext('2d', { willReadFrequently: true })
   const width = panoramic.width
-  backLabel(panoramic, p, volume)
+  backLabel(panoramic, p)
   // A foto frontal já contém a curvatura. Desfazemos a projeção uma vez.
   // Os motivos florais continuam até as laterais da ficha no verso.
   for (let x = 0; x < width; x++) {
@@ -73,18 +72,7 @@ function textureFor(image, p, volume) {
     ctx.globalAlpha = Math.min(1, (2.37 - radians) * 4)
     ctx.drawImage(image, sample - 0.5, bodyTop, 1, bodyHeight, x, 0, 1, bodyHeight)
   }
-  ctx.globalAlpha = 1
-  if (volume !== 200) {
-    for (const x of [0, width]) {
-      ctx.fillStyle = '#faeadd'
-      ctx.fillRect(x - 67, 482, 134, 48)
-      ctx.textAlign = 'center'
-      ctx.fillStyle = '#30191f'
-      ctx.font = '600 22px Archivo, sans-serif'
-      ctx.fillText(VOLUMES[volume].label, x, 514)
-    }
-  }
-  textures.set(key, panoramic)
+  textures.set(p.id, panoramic)
   return panoramic
 }
 
@@ -102,7 +90,7 @@ function atomizer(ctx, image, angle) {
   ctx.restore()
 }
 
-export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
+export function drawBottle3D(canvas, image, p, degrees = 0) {
   if (!image?.naturalWidth || !canvas.clientHeight) return
   const width = canvas.clientWidth,
     height = canvas.clientHeight
@@ -121,8 +109,7 @@ export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
   const angle = (degrees / 360) * fullTurn
   const back = Math.min(1, Math.max(0, -Math.cos(angle) * 1.2))
   const offset = back * back * (3 - 2 * back)
-  const scale =
-    Math.min((height * 0.93) / 832, (width * (0.74 - 0.38 * offset)) / 246) * VOLUMES[volume].scale
+  const scale = Math.min((height * 0.93) / 832, (width * (0.74 - 0.38 * offset)) / 246)
   ctx.setTransform(
     scale * dpr,
     0,
@@ -141,9 +128,9 @@ export function drawBottle3D(canvas, image, p, degrees = 0, volume = 200) {
   ctx.fillRect(-192, -192, 384, 384)
   ctx.restore()
   ctx.drawImage(image, 0, 0)
-  if (degrees % 360 === 0 && volume === 200) return
+  if (degrees % 360 === 0) return
   atomizer(ctx, image, angle)
-  const label = textureFor(image, p, volume)
+  const label = textureFor(image, p)
   const columns = Math.round(bodyWidth * scale * dpr)
   const step = bodyWidth / columns
   for (let i = 0; i < columns; i++) {
