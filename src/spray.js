@@ -11,8 +11,11 @@ const sequence = [
 
 export function makeSpray(root) {
   const frames = sequence.map(() => root.appendChild(document.createElement('span')))
-  return () => {
-    if (reduced.matches) return
+  return (enabled = true) => {
+    if (!enabled || reduced.matches) {
+      root.getAnimations({ subtree: true }).forEach((animation) => animation.cancel())
+      return
+    }
     play(
       root,
       [

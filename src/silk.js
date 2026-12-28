@@ -42,7 +42,10 @@ void main() {
   float water = diffuse(9. * floorY) * diffuse(2.6 * x);
   float glint = diffuse(20. * (floorY + swell))
               + .58 * diffuse(31. * (floorY + .075 - .65 * swell));
-  float shine = mask * (.34 * silk + .40 * water * glint);
+  // As linhas de luz se cruzam no plano da água, atrás dos ingredientes.
+  float ripple = floorY + .043 * cos(x * 13. + phase) + .7 * swell;
+  float caustic = diffuse(65. * ripple) + .6 * diffuse(85. * (ripple - .018 + .6 * swell));
+  float shine = mask * (.34 * silk + water * (.4 * glint + .24 * caustic));
   // No celular, o nome e a pirâmide ficam acima e abaixo da foto.
   float photo = smoothstep(-.04, .04, floorY - .46 * x * x)
               * (1. - smoothstep(-.12, .07, uv.y - u_photo.y + .85 * x * x));

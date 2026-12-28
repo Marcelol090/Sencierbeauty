@@ -505,7 +505,7 @@
     position: absolute;
     z-index: 3;
     inset: -11% auto -8% 50%;
-    width: min(158%, 100vw);
+    width: min(125%, 100vw);
     translate: -50% 0;
     overflow: clip;
     mask-image: radial-gradient(ellipse closest-side, black 42%, transparent);
@@ -513,7 +513,7 @@
   }
   .mist {
     position: absolute;
-    height: 153%;
+    height: 115%;
     aspect-ratio: 1;
     top: 13%;
     left: 50%;
@@ -616,4 +616,67 @@
   .btn:hover svg {
     transform: none;
   }
+}
+
+/* O rodapé separa a navegação da ajuda com o pedido. */
+.support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 20px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff38;
+  padding-block: 14px;
+}
+.support a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.support svg {
+  width: 18px;
+}
+#support-link {
+  font: 450 clamp(21px, 2.2vw, 32px)/1.25 var(--display);
+  letter-spacing: -0.03em;
+}
+#entregas {
+  scroll-margin-top: 16px;
+}
+.bar .brand {
+  width: clamp(128px, 12vw, 154px);
+}
+@media (max-width: 700px) {
+  .bar .brand {
+    width: 116px;
+  }
+  .support {
+    flex-direction: column;
+  }
+}
+.kit-picture {
+  box-shadow: 0 12px 26px -12px #1700098c;
+}
+.kit-caption {
+  margin-block: 22px 8px;
+}
+.kit-caption span {
+  font-variant-numeric: tabular-nums;
+  color: var(--rose);
+  font-weight: 550;
+}
+.kit-price {
+  padding-top: 16px;
+  border-top: 1px solid #ffffff38;
+}
+.kit p {
+  margin-bottom: 16px;
+  text-wrap: pretty;
+}
+.kit-price div {
+  font-size: clamp(22px, 2.1vw, 32px);
+  line-height: 1.25;
+  font-weight: 450;
+  letter-spacing: -0.035em;
 }

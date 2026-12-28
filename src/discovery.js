@@ -24,28 +24,38 @@ export const plantIndex = `<div class="plant-index" role="group" aria-label="Bus
 </div>`
 
 // O texto livre serve só para filtrar. O resultado é composto com os dados do catálogo.
+const tokens = (text) =>
+  normalize(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+const profiles = { floral: 'florais', oriental: 'noturnas noturnos' }
+
 function findScents(query) {
   const term = normalize(query)
-  const words = term.split(/[\s,;]+/).filter(Boolean)
+  const words = tokens(term)
+  if (term && !words.length) return []
   const matches = []
   for (const p of PRODUCTS) {
-    const text = normalize(
+    const fields = tokens(
       [
         p.name,
         p.inspiration,
         p.family,
         p.profile,
         p.desc,
+        profiles[p.filter],
         p.family.includes('Gourmand') ? 'doces' : '',
         ...Object.values(p.notes),
         'body splash',
       ].join(' '),
     )
-    if (!words.every((word) => text.includes(word))) continue
+    // Prefixos preservam a busca enquanto se digita, sem confundir rosa com tuberosa.
+    if (!words.every((word) => fields.some((field) => field.startsWith(word)))) continue
     const details = Object.entries(phases)
-      .filter(([key]) =>
-        words.some((word) => word.length >= 3 && normalize(p.notes[key]).includes(word)),
-      )
+      .filter(([key]) => {
+        const notes = tokens(p.notes[key])
+        return words.some((word) => word.length >= 3 && notes.some((note) => note.startsWith(word)))
+      })
       .map(([key, name]) => `<small><b>${name}</b> · ${p.notes[key]}</small>`)
     const result = { p, description: details.join('') || `<small>${p.profile}</small>` }
     // A busca sem acento também encontra a nota pralinê de Belle Âme.

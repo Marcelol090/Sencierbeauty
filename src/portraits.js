@@ -42,6 +42,7 @@ export function preparePortraits(links) {
 function followScroll(links) {
   const header = document.querySelector('.masthead')
   const dock = document.querySelector('.dock')
+  let nearby = false
   let frame
   function update() {
     frame = null
@@ -60,7 +61,7 @@ function followScroll(links) {
   }
   const layout = new ResizeObserver(schedule)
   function sync() {
-    if (reduced.matches) {
+    if (!nearby || reduced.matches) {
       layout.disconnect()
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
@@ -74,6 +75,14 @@ function followScroll(links) {
     schedule()
   }
   for (const link of links) link.classList.add('manual')
+  // Prepare a primeira posição antes da entrada e suspenda as leituras fora da grade.
+  const visibility = new IntersectionObserver(
+    (entries) => {
+      nearby = entries.at(-1).isIntersecting
+      sync()
+    },
+    { rootMargin: '200px 0px' },
+  )
+  visibility.observe(document.querySelector('.products'))
   onMotionChange(sync)
-  sync()
 }

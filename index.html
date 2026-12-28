@@ -72,7 +72,7 @@
                   ></a>
                 </div>
                 <a class="skip-wheel text-link" href="#colecao"
-                  >Ver fragrâncias <i data-icon="ArrowDown"></i
+                  >Ver coleção <i data-icon="ArrowDown"></i
                 ></a>
               </div>
               <div class="orbit" aria-label="Frascos" role="group" aria-roledescription="carrossel">
@@ -157,7 +157,14 @@
       </section>
       <div class="atelier">
         <div class="fabric" aria-hidden="true">
-          <img src="/images/cetim-ameixa.webp" alt="" width="1536" height="1024" loading="lazy" />
+          <img
+            src="/images/cetim-ameixa.webp"
+            alt=""
+            width="1536"
+            height="1024"
+            decoding="async"
+            fetchpriority="low"
+          />
         </div>
         <section id="kits" aria-labelledby="sets-title">
           <div class="sets-intro">
@@ -221,7 +228,7 @@
                 quatro.
               </p>
             </details>
-            <details>
+            <details id="entregas" tabindex="-1">
               <summary>Como funcionam o frete e as trocas?</summary>
               <p>
                 O frete é grátis a partir de R$ 149. Para pedidos abaixo desse valor, confirme o frete no
@@ -239,6 +246,12 @@
           <a href="#colecao">Coleção</a><a href="#essencia">A Senciér</a><a href="#kits">Kits</a
           ><button data-open="quiz">Me ajude a escolher</button>
           <button class="theme"><i data-icon="Moon"></i>Tema escuro</button>
+        </div>
+        <div class="support">
+          <a id="support-link" target="_blank" rel="noopener noreferrer"
+            >Atendimento pelo WhatsApp <i data-icon="ArrowUpRight"></i
+          ></a>
+          <a href="#entregas">Frete e trocas</a>
         </div>
         <div class="legal">
           © 2026 Senciér Beauty <a href="#inicio">Voltar ao topo <i data-icon="ArrowUp"></i></a>

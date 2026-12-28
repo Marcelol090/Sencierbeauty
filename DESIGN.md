@@ -53,7 +53,7 @@ Nos debates de r/web_design sobre [padrões repetidos em interfaces geradas](htt
 
 A página usa a grade de 12, 8 e 4 colunas do guia. A largura útil chega a 1320 px. As calhas principais são de 24 px no desktop e 16 px no celular. A vitrine mantém quatro colunas no computador, duas no tablet e no celular e uma abaixo de 360 px. Filtrar mantém a escala dos retratos.
 
-A 390 px, o seletor da abertura usa sete miniaturas de ingredientes em uma linha. Cada opção mantém nome acessível e estado de seleção. No tablet vertical, as fases dividem uma linha abaixo do produto. O nome, a foto e o preço na vitrine ficam alinhados e o botão + adiciona uma unidade de 200 mL.
+No celular, uma faixa horizontal reúne sete miniaturas de ingredientes com nomes visíveis. A faixa acompanha a seleção sem mover a página. Em 390 × 844, os seis intervalos de 16 svh ocupam 810 px de rolagem. Uma margem de 4% de cada lado da troca evita reiniciar a animação quando o dedo oscila. O atalho **Ver coleção** salta direto para a grade. No tablet vertical, as fases dividem uma linha abaixo do produto. O nome, a foto e o preço na vitrine ficam alinhados e o botão + adiciona uma unidade de 200 mL.
 
 O filtro Doces reúne Belle Âme, Doux Pistacchio e Praliné. O guia de escolha recomenda uma das sete fragrâncias.
 
@@ -96,6 +96,10 @@ Cada recorte representa parte das notas em `src/catalog.js`. Os quatro fundos or
 O ponto de abertura máxima no toque fica entre o cabeçalho e a barra inferior, no centro do espaço disponível. No desktop, o ponteiro e o foco do teclado aproximam o frasco em 5,4% e abrem as notas em 460 ms. O coração para favoritar, o nome, o preço e a compra ficam fora das camadas animadas. Em notebooks baixos, a moldura passa de 4∶5 a 11∶12 para manter os preços visíveis ao chegar à coleção.
 
 A implementação segue a seção 07 do Guia Oficial de Design e os [estudos de caso de comércio eletrônico do Chrome](https://developer.chrome.com/blog/css-ui-ecommerce-sda). Em navegadores compatíveis, `view-timeline` vincula o progresso de cada foto à rolagem. Nos demais, `src/portraits.js` calcula a posição para os mesmos quadros de animação. A redução de movimento mantém a composição estática.
+
+## Ficha e atendimento
+
+Em telas pequenas, a área de leitura termina acima da faixa de compra. O verso do Dossiê 360° mantém as instruções ao lado da ilustração. O rodapé abre o atendimento sem montar um pedido e dá acesso às condições de frete e trocas.
 
 ## Verificação
 

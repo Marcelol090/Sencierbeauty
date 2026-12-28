@@ -107,6 +107,7 @@ export function startExperience() {
   const spray = makeSpray($('.mist'))
   const light = createSilk($('.hero-silk'))
   const scenes = SCENTS.map(buildScene)
+  const list = $('.scent-list')
   const options = SCENTS.map((p, i) => {
     const button = document.createElement('button')
     button.textContent = p.name
@@ -117,7 +118,7 @@ export function startExperience() {
     )
     button.setAttribute('aria-label', p.name)
     button.onclick = () => select(i)
-    $('.scent-list').append(button)
+    list.append(button)
     return button
   })
   const price = money(BOTTLE.price)
@@ -130,14 +131,27 @@ export function startExperience() {
     y = 0
   const delta = (value) => wrap(value + count / 2) - count / 2
 
+  // Centralize somente a faixa de nomes. scrollIntoView também moveria a página.
+  function centerOption(animate) {
+    const option = options[current]
+    if (list.scrollWidth <= list.clientWidth) return
+    list.scrollTo({
+      left: option.offsetLeft + (option.offsetWidth - list.clientWidth) / 2,
+      behavior: animate && !reduced.matches ? 'smooth' : 'instant',
+    })
+  }
+
   // As posições do frasco e dos ingredientes vêm sempre da mesma cena.
   function show(i, animate = true) {
     if (i === current) return
     const p = SCENTS[i]
     const previous = scenes[current]
     const sign = Math.sign(delta(i - current))
+    const interrupted = exit?.playState === 'running'
     exit?.cancel()
     if (previous) {
+      // Ao inverter o gesto durante uma troca, descarte a entrada anterior.
+      previous.holder.getAnimations().forEach((animation) => animation.cancel())
       previous.notes.classList.remove('current')
       previous.accord.classList.remove('current')
       previous.holder.style.visibility = 'hidden'
@@ -164,37 +178,38 @@ export function startExperience() {
     action.href = '#produto/' + p.id
     $('span', action).textContent = price
     options.forEach((node, j) => node.setAttribute('aria-pressed', j === i))
-    if (!animate || !previous || reduced.matches) return
-    transitionIn($('.story-copy'), { x: sign * 24, duration: 430 })
+    centerOption(animate)
+    if (!animate || !previous || reduced.matches) return spray(false)
+    transitionIn($('.story-copy'), { x: sign * 14, duration: 330 })
     exit = play(
       previous.holder,
       [
         { visibility: 'visible', transform: 'none', opacity: 1 },
         {
           visibility: 'visible',
-          transform: `translate3d(${-105 * sign}%,-8%,0) rotate(${-14 * sign}deg) scale(.75)`,
+          transform: `translate3d(${-56 * sign}%,-5%,0) rotate(${-10 * sign}deg) scale(.85)`,
           opacity: 0,
         },
       ],
-      315,
+      interrupted ? 130 : 240,
     )
     play(
       scene.holder,
       [
         {
-          transform: `translate3d(${105 * sign}%,-9%,0) rotate(${14 * sign}deg) scale(.76)`,
+          transform: `translate3d(${70 * sign}%,-7%,0) rotate(${11 * sign}deg) scale(.84)`,
           opacity: 0.05,
         },
         { transform: 'none', opacity: 1 },
       ],
-      535,
+      interrupted ? 265 : 465,
     )
     play(
       $('.crescent'),
       [{ transform: `rotate(${-15 * sign}deg) scale(.76)` }, { transform: 'none' }],
       840,
     )
-    spray()
+    spray(!interrupted)
   }
 
   // A página continua rolando nativamente. Sair pela vitrine não reproduz
@@ -203,7 +218,9 @@ export function startExperience() {
     frame = undefined
     const position = step ? clamp(scrollY / step, 0, count - 1) : current
     if (step && !drag && scrollY < step * (count - 1) + stage.offsetHeight) {
-      show(Math.round(position), Math.abs(position - current) < 1.1)
+      // Uma pequena margem impede trocas repetidas no limite de duas cenas.
+      const distance = Math.abs(position - current)
+      if (distance > 0.54) show(Math.round(position), distance < 1.1)
     }
     const wave = reduced.matches ? 0 : Math.sin(position * Math.PI)
     const phase = reduced.matches ? 0 : Math.sin(position * Math.PI * 2)
@@ -213,7 +230,7 @@ export function startExperience() {
     composition.style.setProperty('--depth-y', y + 'px')
     composition.style.setProperty('--pull', shift)
     bottles.style.setProperty('--shine', (phase * 22 + shift * 28 + x * 0.65).toFixed(1) + '%')
-    bottles.style.transform = `translate3d(${shift * 20 - phase * 3.2}%,${-Math.abs(wave) * 4}%,0) rotate(${shift * 11 - phase * 5.5}deg) scale(${1 + 0.055 * Math.abs(wave)})`
+    bottles.style.transform = `translate3d(${shift * 20 - phase * 2.5}%,${-Math.abs(wave) * 4}%,0) rotate(${shift * 11 - phase * 3.8}deg) scale(${1 + 0.055 * Math.abs(wave)})`
     garden.style.transform = `translate3d(${-x * 0.75}px,${wave * 2}%,0) scale(1.06)`
     light(position / (count - 1))
   }
@@ -254,6 +271,7 @@ export function startExperience() {
     '(prefers-reduced-motion: reduce), (max-height: 559px), (min-width: 701px) and (max-height: 619px)',
   )
   function measure() {
+    centerOption(false)
     const old = step
     step = (region.offsetHeight - stage.offsetHeight) / (count - 1)
     if (old !== step && scrollY <= old * (count - 1) + 1) {
@@ -279,6 +297,10 @@ export function startExperience() {
       schedule()
     } else window.removeEventListener('scroll', schedule)
   }).observe(stage)
+  $('a[href="#entregas"]').addEventListener('click', () => {
+    $('#entregas').open = true
+  })
+  if (location.hash === '#entregas') $('#entregas').open = true
   show(0, false)
   region.classList.toggle('manual', manual.matches)
   measure()

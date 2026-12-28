@@ -44,8 +44,8 @@
   content: '';
   inset: 0;
   background:
-    radial-gradient(ellipse 42% 3.5% at 63% 92%, #49150d42, transparent 90%),
-    radial-gradient(ellipse 20% 2% at 50% 91.8%, #3712058f, transparent 86%);
+    linear-gradient(174deg, transparent 74%, #541a0b12 83%, transparent 95%),
+    radial-gradient(ellipse 56% 23% at 44% 91%, #ffedd552, transparent);
 }
 .vial {
   left: 0;
@@ -53,6 +53,17 @@
   bottom: 7.2%;
   height: 81%;
   transform-origin: 50% 95%;
+}
+/* O contato e a sombra projetada acompanham a base durante o parallax. */
+.vial::before {
+  content: '';
+  left: 22%;
+  bottom: -4%;
+  width: 75%;
+  height: 10%;
+  background:
+    radial-gradient(ellipse 28% 24% at 37% 52%, #36140b8f, transparent 83%),
+    radial-gradient(ellipse 59% 40% at 61% 53%, #4216075e, transparent 82%);
 }
 .vial img {
   width: auto;
@@ -122,7 +133,7 @@
   /* A luz é composta no próprio fundo antes do movimento do arco. */
   background-color: var(--tint);
   background-blend-mode: luminosity;
-  opacity: 0.64;
+  opacity: 0.84;
 }
 .portrait[data-scent='rose-petillant'] .trail,
 .accord[data-scent='rose-petillant'] .base-note {
