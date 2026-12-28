@@ -41,7 +41,7 @@ test('abertura, navegação e filtros da vitrine', async ({ page, isMobile }) =>
   await expect(product).toHaveAttribute('href', '#produto/belle-ame')
   await expect(product).toContainText('R$ 45,90')
   const skip = page.locator('.skip-wheel')
-  await expect(skip).toHaveAccessibleName('Ver fragrâncias')
+  await expect(skip).toHaveAccessibleName('Ver coleção')
   await expect(skip).toBeInViewport({ ratio: 1 })
   await skip.click()
   await expect(page).toHaveURL(/#colecao$/)

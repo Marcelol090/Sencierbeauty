@@ -15,7 +15,7 @@ Para conferir a versão de publicação, execute `npm run build` e `npm run prev
 
 ## Escolha da fragrância
 
-A meia-lua da capa começa em Belle Âme. Role a página, use as setas, escolha um nome ou arraste o frasco para percorrer as sete fragrâncias. **Ver produto** abre a ficha selecionada. **Ver fragrâncias** leva à comparação de preços. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme, Doux Pistacchio e Praliné. **Me ajude a escolher** abre o quiz.
+A meia-lua da capa começa em Belle Âme. Role a página, use as setas, escolha um nome ou arraste o frasco para percorrer as sete fragrâncias. **Ver produto** abre a ficha selecionada. **Ver coleção** leva diretamente à vitrine. No celular, a faixa de nomes acompanha a seleção e aceita deslize horizontal. Em `#colecao`, cada card mostra o nome, um resumo do perfil, o volume de 200 mL e o preço. O filtro **Doces** reúne Belle Âme, Doux Pistacchio e Praliné. **Me ajude a escolher** abre o quiz.
 
 A vitrine tem quatro colunas no desktop, duas de 360 a 940 px e uma abaixo de 360 px. Na comparação em 390 × 844 px, as duas colunas permitem ver os dois produtos doces e seus preços juntos. O teste do Playwright também captura a versão de uma coluna com o mesmo filtro.
 
@@ -47,10 +47,10 @@ A integração com a Vercel publica a branch `main` em [sencier-beauty.vercel.ap
 
 ## Funcionamento
 
-- O menu da coleção e as fotos abrem os detalhes. Os filtros separam as famílias do catálogo. A busca aceita nomes, famílias e notas sem exigir acentos.
+- O menu da coleção e as fotos abrem os detalhes. Os filtros separam as famílias do catálogo. A busca aceita nomes, famílias, os termos dos filtros e notas sem exigir acentos. A busca por “rosa” destaca Rosé Pétillant.
 - Cada ficha traz saída, coração, fundo e uma ilustração giratória. No Dossiê 360°, use arraste, setas ou o controle deslizante. **Ver verso** exibe o modo de uso e os cuidados em texto ampliado. A foto de referência é do frasco de 200 mL.
 - O quiz sugere a fragrância mais escolhida. Em caso de três respostas diferentes, prevalece a preferência pelas notas.
-- Favoritos, sacola e tema são guardados no navegador. Quando o armazenamento é bloqueado, os dados duram até o recarregamento.
+- Favoritos, sacola e tema são guardados no navegador. As abas da mesma loja sincronizam sacola e favoritos sem misturar os dados. Quando o armazenamento é bloqueado, os dados duram até o recarregamento.
 - A sacola abre uma conversa com o pedido preenchido. O cliente revisa e envia no WhatsApp. O número comercial fica em `WHATSAPP` em `src/catalog.js`, com código de país e DDD. Também é possível copiar o texto. Se a cópia automática falhar, o texto pode ser selecionado manualmente. O atendimento confirma o pedido, o frete e o pagamento. O site não envia mensagens, cobra valores nem gerencia estoque.
 
 ## Catálogo e condições

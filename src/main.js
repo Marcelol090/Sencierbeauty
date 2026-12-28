@@ -75,30 +75,36 @@ const price = money(BOTTLE.price)
 const img = (p, lazy = false) =>
   `<img data-photo="${p.id}" src="./images/${p.id}.webp" alt="${p.name}" ${lazy ? 'loading="lazy"' : ''}>`
 const storage = {
-  read(key, fallback) {
+  memory: new Map(),
+  read(key, fallback, onError = fallback) {
+    if (this.memory.has(key)) return this.memory.get(key)
     try {
       return JSON.parse(localStorage.getItem('sencier.' + key)) ?? fallback
     } catch {
-      return fallback
+      return onError
     }
   },
   write(key, value) {
     try {
       localStorage.setItem('sencier.' + key, JSON.stringify(value))
+      this.memory.delete(key)
     } catch {
-      /* A loja continua em memória quando o navegador bloqueia o armazenamento. */
+      this.memory.set(key, value)
     }
   },
 }
-const restoreArray = (key) => {
-  const value = storage.read(key, [])
+const restoreArray = (key, current) => {
+  const value = storage.read(key, [], current)
   return Array.isArray(value) ? value : []
 }
-const cart = restoreArray('cart').filter(
-  (item) =>
-    item && product(item.id) && item.vol === 200 && Number.isSafeInteger(item.qty) && item.qty > 0,
-)
-const saved = new Set(restoreArray('saved').filter((id) => product(id)))
+const readCart = (current) =>
+  restoreArray('cart', current).filter(
+    (item) =>
+      item && product(item.id) && item.vol === 200 && Number.isSafeInteger(item.qty) && item.qty > 0,
+  )
+const readSaved = (current) => new Set(restoreArray('saved', current).filter((id) => product(id)))
+let cart = readCart()
+let saved = readSaved()
 const panel = $('#panel')
 const menu = $('#collection-menu')
 const trigger = $('#open-collection')
@@ -122,8 +128,6 @@ function sync() {
   )
   $$('[data-open="saved"]').forEach((el) => el.classList.toggle('filled', saved.size > 0))
   $$('[data-save]').forEach((el) => el.setAttribute('aria-pressed', saved.has(el.dataset.save)))
-  storage.write('cart', cart)
-  storage.write('saved', [...saved])
 }
 
 function card(p) {
@@ -192,6 +196,7 @@ $$('.brand').forEach((el) => {
   el.innerHTML = wordmark
 })
 $('#threshold').textContent = money(FREE_SHIPPING).replace(',00', '')
+$('#support-link')?.setAttribute('href', 'https://wa.me/' + WHATSAPP)
 menu.innerHTML =
   `<a href="#colecao">Ver todas as fragrâncias ${icon('ArrowRight')}</a>` +
   PRODUCTS.map(
@@ -208,12 +213,17 @@ const closeButton = `<button class="icon close" data-close aria-label="Fechar">$
 const seeAll = `<a class="btn" href="#colecao">Ver fragrâncias ${icon('ArrowRight')}</a>`
 function show(type, content, focus = '[data-close]') {
   const changed = panel.open && panel.dataset.view !== type
-  if (panel.dataset.view === 'product' && type !== 'product') leaveProduct()
+  // Uma única entrada para a gaveta, inclusive ao trocar de tela ou quantidade.
+  if (type !== 'product' && history.state?.panel !== type) {
+    if (history.state?.panel) history.replaceState({ panel: type }, '')
+    else history.pushState({ panel: type }, '')
+  }
   panel.dataset.view = type
   panel.innerHTML = content
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
-  $(focus, panel)?.focus({ preventScroll: true })
+  const initialFocus = $(focus, panel) || $('[data-close]', panel)
+  initialFocus.focus({ preventScroll: true })
   if (changed) transitionIn(panel, { x: type === 'cart' ? 18 : 0, y: type === 'product' ? 12 : 0 })
 }
 function heading(text) {
@@ -239,7 +249,7 @@ function result(p, description = `<small>${p.profile}</small>`) {
     ${img(p)}<span>${p.name}${description}<small>${BOTTLE.label} · ${price}</small></span>
   </button>${favorite(p)}</div>`
 }
-function favorites() {
+function favorites(focus) {
   const items = [...saved].map((id) => result(product(id))).join('')
   const compareButton =
     saved.size > 1 ? '<button class="text-link" data-open="compare">Comparar favoritos</button>' : ''
@@ -249,6 +259,7 @@ function favorites() {
       (items
         ? `<div class="results">${items}${compareButton}</div>`
         : `<div class="empty">${icon('Heart')}<p>Toque no coração de uma fragrância para guardá-la aqui.</p>${seeAll}</div>`),
+    focus,
   )
 }
 function search(query = '') {
@@ -299,7 +310,8 @@ function productPanel(id) {
   const back = backLabels[productOrigin?.view]
   show(
     'product',
-    `${closeButton}<div class="detail">
+    `<div class="detail">
+    ${closeButton}
     <div class="preview">
       ${p.id === 'noir-velvet' ? '<img src="./images/campanha-noir-velvet.webp" alt="Noir Velvet">' : img(p)}
       <div class="model" role="group" aria-label="Dossiê 360°" hidden style="--tint:${p.liquid}">
@@ -454,23 +466,23 @@ function add(id) {
   if (row) row.qty++
   else cart.push({ id, vol: 200, qty: 1 })
 }
-function cartLine({ id, qty }, i) {
+function cartLine({ id, qty }) {
   const p = product(id)
-  return `<article class="cart-item">${img(p)}
+  return `<article class="cart-item" data-item="${id}">${img(p)}
     <div><h3>${p.name}</h3><small>Body splash · ${BOTTLE.label}</small>
       <div class="qty">
-        <button class="icon" data-adjust="-1" data-row="${i}" aria-label="Diminuir ${p.name}" ${qty === 1 ? 'disabled' : ''}>${icon('Minus')}</button>
+        <button class="icon" data-adjust="-1" aria-label="Diminuir ${p.name}" ${qty === 1 ? 'disabled' : ''}>${icon('Minus')}</button>
         <span>${qty}</span>
-        <button class="icon" data-adjust="1" data-row="${i}" aria-label="Aumentar ${p.name}">${icon('Plus')}</button>
+        <button class="icon" data-adjust="1" aria-label="Aumentar ${p.name}">${icon('Plus')}</button>
       </div>
     </div>
-    <div><button class="icon" data-adjust="0" data-row="${i}" aria-label="Remover ${p.name}">${icon('Trash2')}</button>
+    <div><button class="icon" data-adjust="0" aria-label="Remover ${p.name}">${icon('Trash2')}</button>
     <span>${money(BOTTLE.price * qty)}</span></div>
   </article>`
 }
 function bag(restoreFocus) {
   sync()
-  const { total, remaining } = totals(cart)
+  const { count, total, remaining } = totals(cart)
   const scroll = restoreFocus ? $('.cart-lines')?.scrollTop : 0
   if (!cart.length)
     return show(
@@ -486,6 +498,7 @@ function bag(restoreFocus) {
     <div class="cart-lines">${cart.map(cartLine).join('')}</div>
     <div class="cart-footer">
       <div class="totals" aria-live="polite">
+        <p><span>${count} ${count === 1 ? 'frasco' : 'frascos'}</span><span>${remaining ? 'Frete a confirmar' : 'Frete grátis'}</span></p>
         <p><strong>Total dos produtos</strong><strong>${money(total)}</strong></p>
       </div>
       <a class="btn" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText(cart))}" target="_blank" rel="noopener noreferrer">Abrir pedido no WhatsApp ${icon('ArrowUpRight')}</a>
@@ -525,12 +538,37 @@ const views = {
   },
   cart: bag,
 }
+window.addEventListener('storage', ({ key }) => {
+  const updateCart = key === null || key === 'sencier.cart'
+  const updateSaved = key === null || key === 'sencier.saved'
+  if (!updateCart && !updateSaved) return
+  if (updateCart) cart = readCart(cart)
+  if (updateSaved) saved = readSaved([...saved])
+  sync()
+  if (!panel.open) return
+  const active = document.activeElement
+  const { adjust, product, save } = active.dataset
+  const top = panel.scrollTop
+  if (updateCart && panel.dataset.view === 'cart') {
+    const item = active.closest('[data-item]')?.dataset.item
+    const focus = item
+      ? `[data-item="${item}"] [data-adjust="${adjust}"]:enabled`
+      : ['#order', '.cart-footer a', '.cart-actions [data-close]', '[data-close]'].find((selector) =>
+          active.matches(selector),
+        )
+    bag(focus)
+  }
+  if (updateSaved && panel.dataset.view === 'saved') {
+    favorites(product ? `[data-product="${product}"]` : save ? `[data-save="${save}"]` : undefined)
+  }
+  panel.scrollTop = top
+})
 document.addEventListener('click', (event) => {
   if (!event.target.closest('.nav-drop')) dropdown(false)
   if (event.target === panel) {
     const { left, top, right, bottom } = panel.getBoundingClientRect()
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
-      panel.close()
+      dismiss()
     return
   }
   const target = event.target.closest('button, a')
@@ -542,7 +580,7 @@ document.addEventListener('click', (event) => {
     dropdown(false)
     trigger.focus({ preventScroll: true })
   }
-  if ('return' in data) return leaveProduct()
+  if ('return' in data) return history.back()
   if (data.product) {
     if (target.matches('a') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return
     event.preventDefault()
@@ -555,18 +593,26 @@ document.addEventListener('click', (event) => {
       query: $('#query', panel)?.value,
       scroll: panel.scrollTop,
     }
-    history.pushState({ fromShop: true }, '', '#produto/' + data.product)
+    const { control, ...origin } = productOrigin
+    history.pushState({ fromShop: true, origin }, '', '#produto/' + data.product)
     return productPanel(data.product)
   }
   if (target.matches('[href="#colecao"]')) filter('all')
-  if (target.matches('a') || 'close' in data) {
-    panel.close()
+  if ('close' in data) return dismiss()
+  if (target.matches('a')) {
     // Saltos longos não devem disparar uma sequência acelerada de fragrâncias.
     if (!event.defaultPrevented && target.hash && !event.ctrlKey && !event.metaKey) {
       const section = document.getElementById(target.hash.slice(1))
-      if (section && Math.abs(section.getBoundingClientRect().top) > window.innerHeight * 1.4) {
+      if (
+        section &&
+        (panel.open || Math.abs(section.getBoundingClientRect().top) > window.innerHeight * 1.4)
+      ) {
         event.preventDefault()
-        if (location.hash !== target.hash) history.pushState(null, '', target.hash)
+        if (panel.open) {
+          panel.close()
+          if (location.hash === target.hash) history.back()
+          else history.replaceState(null, '', target.hash)
+        } else if (location.hash !== target.hash) history.pushState(null, '', target.hash)
         section.scrollIntoView({ behavior: 'instant' })
         section.tabIndex = -1
         section.focus({ preventScroll: true })
@@ -578,26 +624,32 @@ document.addEventListener('click', (event) => {
   if (data.open) return views[data.open]()
   if (data.filter) return filter(data.filter)
   if (data.save) {
+    saved = readSaved([...saved])
     if (saved.has(data.save)) saved.delete(data.save)
     else saved.add(data.save)
+    storage.write('saved', [...saved])
     sync()
     if (panel.open && panel.dataset.view === 'saved') favorites()
   }
-  if (data.add || data.buy) {
-    add(data.add || data.buy)
-    bag()
-  }
-  if (data.kit) {
-    KITS.find((k) => k.id === data.kit).items.forEach(add)
+  if (data.add || data.buy || data.kit) {
+    cart = readCart(cart)
+    if (data.kit) KITS.find((k) => k.id === data.kit).items.forEach(add)
+    else add(data.add || data.buy)
+    storage.write('cart', cart)
+    if (data.buy) return buyProduct()
     bag()
   }
   if (data.adjust) {
-    const i = Number(data.row)
+    cart = readCart(cart)
+    const id = target.closest('[data-item]').dataset.item
+    const i = cart.findIndex((row) => row.id === id)
+    if (i < 0) return bag()
     if (data.adjust === '0') cart.splice(i, 1)
     else cart[i].qty = Math.max(1, cart[i].qty + Number(data.adjust))
-    const row = Math.min(i, cart.length - 1)
-    const adjustment = data.adjust === '-1' && cart[row]?.qty === 1 ? '1' : data.adjust
-    bag(`[data-row="${row}"][data-adjust="${adjustment}"]`)
+    storage.write('cart', cart)
+    const row = cart[Math.min(i, cart.length - 1)]
+    const adjustment = data.adjust === '-1' && row?.qty === 1 ? '1' : data.adjust
+    bag(`[data-item="${row?.id}"] [data-adjust="${adjustment}"]`)
   }
   if (data.answer) {
     answers.push(Number(data.answer))
@@ -621,48 +673,73 @@ document.addEventListener('focusin', (e) => {
 })
 mobile.addEventListener('change', () => dropdown(false))
 
-// A ficha tem um endereço compartilhável e conserva a posição e os filtros da vitrine.
-function leaveProduct() {
+function endPreview() {
   modelSize?.disconnect()
   modelSize = undefined
-  if (!location.hash.startsWith('#produto/')) return
-  if (history.state?.fromShop) history.back()
-  else {
-    history.replaceState(null, '', '#colecao')
-    $('#colecao').scrollIntoView({ behavior: 'instant' })
-  }
 }
-function restoreProduct() {
-  const p = product(location.hash.match(/^#produto\/([a-z-]+)$/)?.[1])
-  if (p) return productPanel(p.id)
-  if (panel.dataset.view === 'product' && panel.open) {
-    modelSize?.disconnect()
-    modelSize = undefined
-    const origin = productOrigin
-    if (origin?.url === location.href && backLabels[origin.view]) {
-      if (origin.view === 'compare') showComparison()
-      if (origin.view === 'search') search(origin.query)
-      if (origin.view === 'saved') favorites()
-      panel.scrollTop = origin.scroll
-      $(`[data-product="${origin.id}"]`, panel)?.focus({ preventScroll: true })
-    } else {
-      // O histórico já voltou. O evento close pode chegar depois do próximo Avançar.
-      panel.close()
-      delete panel.dataset.view
-    }
+function collection() {
+  history.replaceState(null, '', '#colecao')
+  $('#colecao').scrollIntoView({ behavior: 'instant' })
+}
+function dismiss() {
+  // O X fecha toda a gaveta. Voltar na ficha retorna à busca ou à comparação.
+  if (history.state?.fromShop) return history.go(productOrigin?.view ? -2 : -1)
+  if (history.state?.panel) return history.back()
+  endPreview()
+  panel.close()
+  collection()
+}
+panel.addEventListener('cancel', (event) => {
+  event.preventDefault()
+  dismiss()
+})
+
+let buying = false
+function buyProduct() {
+  endPreview()
+  if (productOrigin?.view) {
+    // Substitui a gaveta de origem pela sacola sem empilhar duas entradas iguais.
+    buying = true
+    return history.back()
   }
+  if (productOrigin) history.replaceState({ panel: 'cart' }, '', productOrigin.url)
+  else collection()
+  productOrigin = null
+  bag()
+}
+function restoreLocation() {
+  const p = product(location.hash.match(/^#produto\/([a-z-]+)$/)?.[1])
+  if (p) {
+    productOrigin = history.state?.origin
+    return productPanel(p.id)
+  }
+  endPreview()
+  const view = history.state?.panel
+  if (buying) {
+    buying = false
+    bag()
+  } else if (view && views[view]) {
+    if (view === 'compare' && pair.length) showComparison()
+    else if (view === 'search') search(productOrigin?.query)
+    else if (view === 'quiz') quiz()
+    else views[view]()
+  } else if (panel.open) panel.close()
   // Ao voltar para uma âncora, o navegador pode focar o início da seção.
   // Retome o cartão ou menu de origem sem tirar o foco de uma sacola aberta.
   if (productOrigin?.url === location.href) {
-    window.scrollTo({ top: productOrigin.top, behavior: 'instant' })
-    if (!panel.open && productOrigin.control.isConnected) {
-      productOrigin.control.focus({ preventScroll: true })
-    }
+    const origin = productOrigin
+    requestAnimationFrame(() => {
+      if (location.href !== origin.url) return
+      window.scrollTo({ top: origin.top, behavior: 'instant' })
+      if (panel.open && panel.dataset.view === origin.view) {
+        panel.scrollTop = origin.scroll
+        $(`[data-product="${origin.id}"]`, panel)?.focus({ preventScroll: true })
+      } else if (!panel.open && origin.control?.isConnected) {
+        origin.control.focus({ preventScroll: true })
+      }
+    })
   }
   productOrigin = null
 }
-panel.addEventListener('close', () => {
-  if (!panel.open && panel.dataset.view === 'product') leaveProduct()
-})
-window.addEventListener('hashchange', restoreProduct)
-restoreProduct()
+window.addEventListener('popstate', restoreLocation)
+restoreLocation()

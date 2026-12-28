@@ -429,7 +429,7 @@ b {
 }
 .fabric {
   position: absolute;
-  inset: 0;
+  inset: 10% 0;
   overflow: clip;
   z-index: -1;
 }
@@ -439,8 +439,14 @@ b {
   width: 100%;
   height: 100%;
   object-position: 36% center;
-  opacity: 0.5;
-  mask-image: linear-gradient(transparent 5%, black 25% 75%, transparent 95%);
+}
+/* Só a foto se move. O degradê fixo cobre os 5% de deslocamento nas pontas
+   e evita recalcular uma máscara do tamanho das duas seções. */
+.fabric::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#351722 5%, #35172280 25% 75%, #351722 95%);
 }
 .sets-intro {
   padding: clamp(40px, 4.5vw, 72px) 0 clamp(24px, 2.25vw, 40px);
@@ -797,7 +803,8 @@ dialog[data-view='product'] {
 dialog[data-view='quiz'] {
   width: min(94%, 520px);
 }
-dialog > .close {
+dialog > .close,
+.detail > .close {
   position: absolute;
   z-index: 2;
   right: 12px;
@@ -829,7 +836,19 @@ dialog > .close {
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr) 44px;
   padding: 12px 0 68px;
-  background: color-mix(in srgb, var(--tint) 16%, var(--cream));
+  background:
+    radial-gradient(
+      ellipse 48% 7% at 44% 78%,
+      color-mix(in srgb, var(--tint) 38%, transparent),
+      transparent
+    ),
+    radial-gradient(ellipse at 31% 30%, var(--cream), transparent 62%),
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--tint) 34%, var(--cream)),
+      var(--paper) 72%,
+      color-mix(in srgb, var(--tint) 24%, var(--cream))
+    );
   container-type: inline-size;
 }
 .model-header {
@@ -839,28 +858,33 @@ dialog > .close {
   padding: 0 6%;
 }
 .model-header small {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
   color: var(--muted);
   font-size: 13px;
 }
 .model output {
-  display: inline-block;
   text-align: right;
   min-width: 4ch;
   font-variant-numeric: tabular-nums;
 }
 .model .flip {
   min-height: 44px;
+  padding-inline: 14px;
+  background: var(--cream);
+  border: 1px solid var(--rule);
+  border-radius: 24px;
   font-size: 15px;
   font-weight: 550;
-  text-decoration: underline;
-  text-underline-offset: 4px;
   color: var(--action);
 }
 .model-notes {
   grid-area: 2 / 1;
   margin-right: 17%;
-  background: right 92% / contain no-repeat;
+  background: right 96% / contain no-repeat;
   margin-left: 43%;
+  filter: drop-shadow(0 5px 4px rgb(69 33 46 / 14%));
   pointer-events: none;
 }
 .model:has(.label-copy:not([hidden])) .model-notes {
@@ -877,15 +901,16 @@ dialog > .close {
 .model .label-copy {
   grid-area: 2 / 1;
   align-self: center;
-  margin-inline: 45% 5%;
-  font-size: clamp(14px, 3.8cqw, 16px);
-  line-height: 1.32;
+  margin-inline: 40% 5%;
+  font-size: clamp(14px, 4cqw, 16px);
+  line-height: 1.4;
   pointer-events: none;
   color: var(--muted);
 }
 .label-copy strong {
   display: block;
   color: var(--ink);
+  font-weight: 650;
 }
 .label-copy p + p {
   margin-top: 0.7em;
@@ -896,6 +921,7 @@ dialog > .close {
   width: 100%;
   height: 100%;
   min-width: 0;
+  min-height: 0;
   touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
@@ -909,11 +935,21 @@ dialog > .close {
   align-items: center;
   gap: 2cqw;
 }
+.rotate .icon {
+  border-radius: 50%;
+  color: var(--action);
+}
+.rotate .icon:active,
+.model .flip:active {
+  background: var(--action);
+  color: var(--contrast);
+}
 .rotate input {
   appearance: none;
   background: transparent;
   width: 48cqw;
   height: 44px;
+  margin: 0;
   cursor: pointer;
 }
 .rotate input::-webkit-slider-runnable-track {
@@ -922,11 +958,13 @@ dialog > .close {
 }
 .rotate input::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--cream);
+  box-shadow: 0 0 0 1px var(--action);
   background: var(--action);
   border-radius: 50%;
-  margin-top: -7px;
+  margin-top: -8px;
 }
 .rotate input::-moz-range-track {
   background: color-mix(in srgb, var(--action) 40%, transparent);
@@ -942,6 +980,7 @@ dialog > .close {
   left: 50%;
   transform: translateX(-50%);
   background: var(--cream);
+  box-shadow: 0 2px 10px rgb(69 33 46 / 12%);
   border-radius: var(--radius);
   font-size: 14px;
   min-height: 44px;
@@ -1484,6 +1523,8 @@ textarea {
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    overflow: hidden;
   }
   .panel-top,
   .results,
@@ -1496,13 +1537,17 @@ textarea {
   .panel-top {
     padding-block: 16px;
   }
-  dialog[data-view='product'] > .close {
-    top: calc(8px + env(safe-area-inset-top));
+  .detail > .close {
+    top: 8px;
     right: 8px;
-    position: fixed;
   }
   .detail {
+    position: relative;
     display: block;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid var(--rule);
   }
   .preview {
     height: clamp(222px, 37svh, 360px);
@@ -1514,7 +1559,7 @@ textarea {
     object-fit: contain;
   }
   .preview:has(.model[hidden]) {
-    background: var(--faded);
+    background: linear-gradient(to right, var(--soft), var(--faded) 25% 75%, var(--soft));
   }
   .view-toggle {
     right: 8px;
@@ -1533,7 +1578,7 @@ textarea {
     padding: 8px 0;
   }
   .preview:has(.model:not([hidden])) {
-    min-height: 306px;
+    min-height: clamp(336px, 48svh, 420px);
   }
   .model-header {
     padding-inline: 16px 64px;
@@ -1544,7 +1589,7 @@ textarea {
     gap: 0;
   }
   .rotate input {
-    width: min(220px, 100cqw - 210px);
+    width: min(360px, 100cqw - 210px);
   }
   .detail-info {
     padding: 18px 20px 24px;
@@ -1561,8 +1606,10 @@ textarea {
     line-height: 21px;
   }
   .detail .buy {
-    position: sticky;
-    bottom: 0;
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    inset-inline: 20px;
+    width: auto;
     z-index: 1;
   }
   .quiz-inner {
@@ -1626,8 +1673,9 @@ textarea {
   .cart-item h3 {
     font-size: 19px;
   }
-  .buy {
+  .detail .buy {
     padding-inline: 12px;
+    inset-inline: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
