@@ -1,104 +1,6 @@
-/* A foto faz parte da capa. A margem do frasco define a altura do corte. */
-.hero {
-  --action: #43212e;
-  --rose: #753345;
-  --contrast: #fffcf8;
-  color: #351923;
-  --silk: #f9e7df;
-  background: linear-gradient(144deg, var(--silk) 24%, var(--cream) 78%);
-  isolation: isolate;
-  position: relative;
-  overflow: clip;
-}
-.campaign {
-  position: absolute;
-  inset: 0 0 0 auto;
-  height: 100%;
-  aspect-ratio: 2;
-  overflow: clip;
-  z-index: -2;
-  mask-image: linear-gradient(to right, transparent 0%, #000 22%);
-}
-[data-theme='dark'] .hero {
-  --silk: #371a23;
-  --action: #fff1e7;
-  --contrast: #321322;
-  --rose: #f2b9b4;
-  color: #fffaf4;
-}
-/* A borda do papel passa sob o frasco. O texto fica fora do recorte. */
-@media (min-width: 701px) {
-  .hero::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: auto -1px -1px;
-    height: 6.5%;
-    background: var(--cream);
-    clip-path: polygon(0 100%, 100% 0, 100% 100%);
-    transform-origin: bottom;
-  }
-  [data-theme='dark'] .campaign {
-    mask-image: linear-gradient(to right, transparent 22%, black 55%);
-  }
-}
-.hero-photo {
-  width: 100%;
-  height: 100%;
-  object-position: 70% 50%;
-}
-.hero-in {
-  align-items: center;
-  min-height: clamp(440px, 40.5vw, 710px);
-  padding-block: clamp(56px, 6vw, 112px);
-}
-.copy {
-  grid-column: 1/7;
-}
-.copy .eyebrow {
-  font-size: 12px;
-  font-weight: 550;
-  gap: 14px;
-  letter-spacing: 0.17em;
-}
-.copy .eyebrow:before {
-  width: 40px;
-}
-.copy h1 {
-  font-variation-settings: 'opsz' 14;
-  font-size: clamp(74px, 8.4vw, 144px);
-  white-space: nowrap;
-  font-weight: 400;
-  letter-spacing: -0.054em;
-  line-height: 1.1;
-  margin: 20px 0 24px -0.035em;
-}
-.copy h1 em {
-  font-weight: 400;
-  letter-spacing: -0.048em;
-}
-.copy .intro {
-  max-width: min(38vw, 400px);
-  font-size: clamp(17px, 1.31vw, 20px);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.copy .btn {
-  margin-top: 32px;
-  min-width: 216px;
-  gap: 28px;
-}
-.copy .btn svg {
-  width: 18px;
-  height: 18px;
-}
-.copy .btn:hover svg {
-  transform: translateY(3px);
-}
 #colecao:focus,
 #composicoes:focus,
-.section:focus,
-#meia-lua:focus {
+.section:focus {
   outline: none;
 }
 #colecao {
@@ -118,21 +20,20 @@
   line-height: 1.14;
   letter-spacing: -0.04em;
 }
-.finder {
+.choices {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 32px);
   justify-self: end;
   color: var(--rose);
-  gap: 8px;
+  white-space: nowrap;
+}
+.choices button {
   text-decoration-thickness: 1px;
   text-underline-offset: 6px;
 }
-.finder svg {
-  transition: transform var(--quick) var(--motion);
-}
-.finder:hover {
+.choices button:hover {
   color: var(--ink);
-}
-.finder:hover svg {
-  transform: translate(2px, -2px);
 }
 .filters {
   display: flex;
@@ -165,14 +66,10 @@
   color: var(--action);
   font-weight: 600;
 }
-/* auto-fill preserva a largura da foto quando um filtro reduz o catálogo.
-   O limite superior acompanha a grade 12 / 8 / 4 do guia. */
 .products {
-  --columns: 3;
-  --card-min: 270px;
-  --slot: calc((100% + var(--gutter)) / var(--columns) - var(--gutter) - 0.5px);
+  --columns: 4;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--slot), var(--card-min))), 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 48px var(--gutter);
 }
 #products {
@@ -182,25 +79,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.photo {
-  position: relative;
-  overflow: hidden;
-  background: var(--soft);
-  border-radius: var(--radius);
-  aspect-ratio: 7 / 8;
-}
-.photo a,
-.photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.photo img {
-  transition: transform 0.55s var(--motion);
-}
-.photo a:focus-visible {
-  outline-offset: -4px;
 }
 .product-meta {
   margin-top: 16px;
@@ -255,159 +133,9 @@
   width: 20px;
   height: 20px;
 }
-.invitation {
-  grid-column: span 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background:
-    linear-gradient(to right, var(--soft) 30%, transparent 73%),
-    url('/images/jardim.webp') center / cover var(--soft);
-  align-items: center;
-  position: relative;
-}
-.invitation > div {
-  padding: clamp(24px, 3.25vw, 56px);
-  position: relative;
-  z-index: 1;
-}
-.invitation h3 {
-  font-size: clamp(34px, 3.25vw, 56px);
-  line-height: 1.16;
-  letter-spacing: -0.045em;
-  margin: 20px 0;
-}
-.invitation h3 em {
-  color: var(--rose);
-}
-.invitation p:not(.eyebrow) {
-  color: var(--muted);
-  line-height: 1.55;
-  max-width: 342px;
-}
-/* Tiragens botânicas em leque, com o eixo nos pés das três cartas. */
-.herbarium {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  container-type: size;
-  margin-right: 8%;
-  pointer-events: none;
-}
-.sample {
-  grid-area: 1 / 1;
-  width: min(46cqw, 39cqh);
-  aspect-ratio: 2/3;
-  display: grid;
-  place-items: center;
-  padding: min(7cqw, 6cqh) min(3cqw, 2.5cqh) min(4.5cqw, 4cqh);
-  border: 1px solid #fffdf5;
-  background: linear-gradient(127deg, #fffefa, #fff5e7);
-  box-shadow:
-    -1px 2px 4px #47231917,
-    0 16px 28px -8px #65262a48;
-  color: #45212e;
-  position: relative;
-  transform-origin: 50% 90%;
-  transform: translate(var(--spread), var(--drop)) rotate(var(--angle));
-}
-.sample:after {
-  content: '';
-  position: absolute;
-  inset: 4% 6%;
-  border: 1px solid #af8c6d66;
-}
-.sample img {
-  height: auto;
-  width: 92%;
-  filter: drop-shadow(1px 4px 3px #6428111c);
-}
-.sample em {
-  font: italic 450 min(6.2cqw, 5cqh)/1.3 var(--display);
-}
-.sample:first-child {
-  --angle: -18deg;
-  --spread: -22%;
-  --drop: 4%;
-}
-.sample:nth-child(2) {
-  --angle: 5deg;
-  --spread: 0%;
-  --drop: 9%;
-  z-index: 1;
-}
-.sample:last-child {
-  --angle: 21deg;
-  --spread: 19%;
-  --drop: -3%;
-}
-#toggle-wheel {
-  margin-top: 18px;
-}
-#toggle-wheel[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-/* Uma página da coleção pode ficar ao lado de um ou dois resultados. */
-@media (min-width: 941px) {
-  .products[data-count='2'] .invitation {
-    grid-column: span 1;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    text-align: center;
-    background:
-      linear-gradient(to bottom, #fae8e3 17%, transparent 76%),
-      url('/images/jardim.webp') 44% center / cover #f4d2cd;
-    color: #381b25;
-    --rose: #713044;
-    --action: #43212e;
-  }
-  .products[data-count='2'] .invitation > div {
-    z-index: 1;
-    padding: clamp(20px, 2vw, 32px) 14px 0;
-  }
-  .products[data-count='2'] .herbarium {
-    margin: 0;
-  }
-  .products[data-count='2'] .invitation .eyebrow {
-    justify-content: center;
-  }
-  .products[data-count='2'] .invitation .eyebrow:before,
-  .products[data-count='2'] .invitation p:not(.eyebrow) {
-    display: none;
-  }
-  .products[data-count='2'] .invitation h3 {
-    font-size: clamp(34px, 3vw, 44px);
-    line-height: 1;
-    margin: 10px 0 6px;
-  }
-  .products[data-count='2'] #toggle-wheel {
-    margin-top: 0;
-  }
-}
-@media (min-width: 1850px) {
-  .campaign {
-    right: calc((100vw - 1850px) / 2);
-    mask-image: linear-gradient(to right, transparent, #000 23% 89%, transparent);
-  }
-  [data-theme='dark'] .campaign {
-    mask-image: linear-gradient(to right, transparent 22%, black 55% 89%, transparent);
-  }
-}
 @media (max-width: 1100px) {
-  .campaign {
-    width: 89%;
-    mask-image: linear-gradient(to right, transparent 2%, black 41%);
-  }
-  .copy h1 {
-    font-size: 8.5vw;
-  }
-  .copy .intro {
-    max-width: 36vw;
-  }
-  .invitation .eyebrow:before {
-    display: none;
+  .products {
+    --columns: 2;
   }
   .price {
     gap: 8px;
@@ -415,42 +143,7 @@
 }
 @media (max-width: 940px) {
   .products {
-    --columns: 2;
     row-gap: 36px;
-  }
-  .invitation {
-    grid-column: 1/-1;
-    min-height: 360px;
-  }
-  .hero-in {
-    min-height: 372px;
-    padding-block: 48px;
-  }
-  .campaign {
-    width: 93%;
-    mask-image: linear-gradient(to right, transparent 4%, black 44%);
-  }
-  .hero-photo {
-    object-position: 63% center;
-  }
-  .copy {
-    grid-column: 1/5;
-  }
-  .copy h1 {
-    font-size: 8.7vw;
-    margin: 16px 0;
-  }
-  .copy .intro {
-    max-width: 41vw;
-    font-size: 16px;
-  }
-  .copy .btn {
-    min-width: 184px;
-    min-height: 48px;
-    margin-top: 22px;
-  }
-  .invitation > div {
-    padding: 32px;
   }
   #colecao .section-top {
     grid-template-columns: 1fr auto;
@@ -468,58 +161,6 @@
   }
 }
 @media (max-width: 700px) {
-  .hero {
-    background: linear-gradient(var(--silk) 46%, var(--cream) 100%);
-  }
-  .campaign::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    background: linear-gradient(transparent 88%, var(--silk));
-  }
-  .campaign {
-    position: relative;
-    width: 100%;
-    aspect-ratio: auto;
-    height: clamp(228px, min(73vw, 100svh - var(--dock) - var(--header) - 328px), 356px);
-    mask-image: none;
-  }
-  .hero-photo {
-    object-position: 90% center;
-  }
-  .hero-in {
-    display: block;
-    text-align: center;
-    min-height: 0;
-    padding-block: 19px 28px;
-  }
-  .copy .eyebrow {
-    justify-content: center;
-    font-size: 10.5px;
-    letter-spacing: 0.17em;
-  }
-  .copy .eyebrow:before {
-    display: none;
-  }
-  .copy h1 {
-    font-size: clamp(52px, 16vw, 76px);
-    margin: 12px auto 14px;
-    line-height: 1.05;
-  }
-  .copy .intro {
-    max-width: 334px;
-    margin: auto;
-    font-size: 16px;
-    line-height: 1.5;
-    text-wrap: balance;
-  }
-  .copy .btn {
-    min-width: 188px;
-    min-height: 48px;
-    margin-top: 20px;
-    gap: 20px;
-    padding: 12px 20px;
-  }
   #colecao {
     padding-block: 28px 40px;
   }
@@ -531,13 +172,9 @@
     font-size: clamp(30px, 8.72vw, 42px);
     letter-spacing: -0.04em;
   }
-  .finder {
+  .choices button {
     font-size: 14px;
     gap: 4px;
-  }
-  .finder svg {
-    width: 16px;
-    height: 16px;
   }
   .filters {
     justify-content: space-between;
@@ -549,14 +186,6 @@
   }
   .products {
     row-gap: 32px;
-    --card-min: 156px;
-  }
-  .photo {
-    aspect-ratio: 4/5;
-  }
-  .photo .save {
-    right: 0;
-    top: 0;
   }
   .save svg {
     width: 20px;
@@ -591,80 +220,18 @@
   .price strong {
     font-size: 18px;
   }
-  .invitation {
-    min-height: 0;
-    grid-template-columns: 1.18fr 1fr;
-  }
-  .invitation > div {
-    padding: 24px 6px 20px 16px;
-  }
-  .invitation h3 {
-    font-size: clamp(28px, 8vw, 36px);
-    margin: 14px 0;
-    line-height: 1.12;
-  }
-  .invitation .eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.11em;
-  }
-  .invitation p:not(.eyebrow) {
-    display: none;
-  }
-  .herbarium {
-    margin-right: 7%;
-  }
-  .sample {
-    width: min(50cqw, 40cqh);
-    padding: 4cqw 2cqw;
-  }
-  .sample em {
-    font-size: 13px;
-  }
-  .sample img {
-    width: 80%;
-  }
-  #toggle-wheel {
-    margin: 0;
-    gap: 4px;
-    font-size: 14px;
-  }
-  #toggle-wheel svg {
-    width: 16px;
-    height: 16px;
-  }
-}
-@media (max-width: 700px) and (max-height: 740px) {
-  .campaign {
-    height: clamp(165px, min(72vw, 100svh - var(--dock) - var(--header) - 290px), 325px);
-  }
-  .hero-in {
-    padding-block: 20px 24px;
-  }
-  .copy h1 {
-    font-size: clamp(46px, 14vw, 56px);
-  }
-  .copy .btn {
-    margin-top: 16px;
-  }
 }
 @media (max-width: 359px) {
-  .finder svg {
-    display: none;
+  .products {
+    --columns: 1;
   }
-  .finder {
+  .choices button {
     font-size: 13px;
-  }
-  .invitation {
-    grid-template-columns: 1.4fr 1fr;
-  }
-  .sample em {
-    font-size: 11px;
   }
   .product-meta h3 {
     font-size: 26px;
   }
 }
-
 [data-scent='noir-velvet'] {
   --tint: #ae284a;
   --detail: 0 0;
@@ -893,7 +460,8 @@
     width: min(158%, 100vw);
     translate: -50% 0;
     overflow: clip;
-    mask-image: linear-gradient(transparent, black 14% 79%, transparent);
+    mask-image: radial-gradient(ellipse closest-side, black 42%, transparent);
+    opacity: 0.58;
   }
   .mist {
     position: absolute;
@@ -902,7 +470,6 @@
     top: 13%;
     left: 50%;
     translate: -50% -50%;
-    filter: brightness(1.16);
   }
   .mist span {
     position: absolute;
@@ -921,639 +488,7 @@
     background-position: 100% 100%;
   }
 }
-/* A meia-lua é opcional. A rolagem normal permanece livre. */
-#composicoes {
-  --mix: 440ms ease-in-out;
-  --edge: var(--cream);
-  --pane: calc(100svh - var(--header) - var(--dock, 0px));
-  --travel: clamp(280px, 45svh, 460px);
-  height: calc(var(--pane) + 5 * var(--travel));
-  position: relative;
-}
-/* As rampas começam e terminam na mesma cor que as seções vizinhas.
-   Quando Noir Velvet encontra o marfim, a diagonal repete a da capa. */
-#composicoes:has(.story[data-scent='noir-velvet']) {
-  --edge: #301522;
-}
-#composicoes::before,
-#composicoes::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  height: clamp(16px, 2.3vw, 36px);
-  background-color: var(--edge);
-  transition: background-color var(--mix);
-  pointer-events: none;
-}
-#composicoes::before {
-  bottom: calc(100% - 1px);
-  clip-path: polygon(0 100%, 100% 0, 100% 100%);
-}
-#composicoes::after {
-  top: calc(100% - 1px);
-  z-index: 1;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-.story {
-  --depth-x: 0px;
-  --depth-y: 0px;
-  --drift: 0;
-  height: var(--pane);
-  overflow: clip;
-  position: sticky;
-  top: var(--header);
-  isolation: isolate;
-  --ink: #321724;
-  --rose: #652138;
-  --muted: #45272f;
-  --rule: #642a3e40;
-  color: var(--ink);
-  /* A tinta troca de uma vez no ponto médio da luz, sem passar por cinza. */
-  transition:
-    --ink var(--mix) allow-discrete,
-    --rose var(--mix) allow-discrete,
-    --action var(--mix) allow-discrete,
-    --contrast var(--mix) allow-discrete,
-    --rule var(--mix) allow-discrete,
-    --muted var(--mix) allow-discrete;
-}
-/* Uma única fonte de luz percorre as seis cores. Inverter a rolagem
-   retoma a cor intermediária que já estava na tela. */
-.backdrop,
-.backdrop::before,
-.backdrop::after,
-.daylight,
-.twilight {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.backdrop {
-  z-index: -1;
-  isolation: isolate;
-  overflow: clip;
-  background-color: var(--tint);
-  transition: background-color var(--mix);
-}
-.backdrop::before {
-  inset: -4%;
-  background: url('/images/luz.webp') center / 100% 100%;
-  mix-blend-mode: luminosity;
-  opacity: 0.76;
-  translate: calc(var(--depth-x) * -0.8) calc(var(--drift) * 2.5% - var(--depth-y));
-  transition:
-    opacity var(--mix),
-    translate 420ms ease-out;
-}
-.backdrop::after {
-  z-index: 2;
-  background-color: var(--edge);
-  mask-image: linear-gradient(black, transparent 12% 84%, black);
-  transition: background-color var(--mix);
-}
-.botanical {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 320ms ease-out,
-    visibility 0s 320ms;
-  mask-image: linear-gradient(transparent 6%, black 20% 72%, transparent 89%);
-}
-.botanical.current {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 560ms ease-out;
-}
-.botanical::before,
-.botanical::after {
-  content: '';
-  position: absolute;
-  aspect-ratio: 1;
-  background: url('/images/botanica.webp') var(--detail) / 300% 200% no-repeat;
-  transition: translate 240ms ease-out;
-}
-.botanical::before {
-  width: min(29vw, 51svh);
-  bottom: -2%;
-  left: -10%;
-  filter: blur(3px);
-  opacity: 0.76;
-  mask-image: radial-gradient(ellipse 57% 37% at 43% 67%, black 32%, transparent);
-  translate: calc(var(--depth-x) * -1.8) calc(var(--drift) * -8% - var(--depth-y));
-}
-.botanical::after {
-  width: min(26vw, 42svh);
-  right: -13%;
-  top: -13%;
-  rotate: 166deg;
-  filter: blur(3px);
-  opacity: 0.65;
-  mask-image: radial-gradient(ellipse 48% 32% at 45% 23%, black 36%, transparent);
-  translate: calc(var(--depth-x) * 1.6) calc(var(--drift) * 11% + var(--depth-y));
-}
-/* Mantém a área da pirâmide e das ações livre em telas horizontais. */
-@media (min-width: 701px) and (max-height: 780px) {
-  .botanical.current {
-    opacity: 0.44;
-  }
-}
-.botanical:not(.current)::before,
-.botanical:not(.current)::after,
-.accord:not(.current) span {
-  translate: none;
-}
-.accord:not(.current) span {
-  rotate: none;
-}
-.daylight,
-.twilight {
-  transition: opacity var(--mix);
-}
-.daylight {
-  background:
-    linear-gradient(0deg, #fffbf799, transparent 24%, transparent 78%, #fffbf73d),
-    linear-gradient(90deg, #fff7ed70 10%, transparent 44% 56%, #fff7ed70 90%);
-}
-.twilight {
-  opacity: 0;
-  background:
-    linear-gradient(90deg, #1a0a19ce 12%, transparent 50%, #1a0a19ce 88%),
-    linear-gradient(0deg, #190b19c7, transparent 35%, transparent 75%, #190b19bf);
-}
-:is([data-theme='dark'] .story, .story[data-scent='noir-velvet']) {
-  --ink: #fff7f3;
-  --action: #ffede4;
-  --contrast: #331823;
-  --muted: #fff2ee;
-  --rose: #ffd2db;
-  --rule: #ffefe654;
-}
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) {
-  background-color: color-mix(in srgb, var(--tint) 53%, #190f17);
-}
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet'])::before {
-  opacity: 0.31;
-}
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) .daylight {
-  opacity: 0;
-}
-:is([data-theme='dark'] .backdrop, .backdrop[data-scent='noir-velvet']) .twilight {
-  opacity: 1;
-}
-.story-frame {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 24px;
-  height: 100%;
-  padding-block: 32px;
-  max-height: 900px;
-  margin: auto;
-}
-.story-top,
-.close-wheel,
-.controls,
-.scent-list,
-.scent-list button {
-  display: flex;
-  align-items: center;
-}
-.story-top {
-  justify-content: space-between;
-}
-.skip-wheel {
-  margin-left: auto;
-  margin-right: 28px;
-  font-size: 14px;
-  color: var(--muted);
-  gap: 4px;
-  text-decoration: none;
-}
-.skip-wheel svg {
-  width: 15px;
-  height: 15px;
-}
-@media (max-width: 700px) {
-  .skip-wheel {
-    margin-right: 12px;
-    font-size: 13px;
-  }
-  .skip-wheel svg {
-    display: none;
-  }
-}
-.story-top h2 {
-  font-family: Archivo, sans-serif;
-}
-.close-wheel {
-  min-height: 44px;
-  font-size: 15px;
-  gap: 8px;
-}
-.close-wheel svg {
-  width: 18px;
-  height: 18px;
-}
-.story-content {
-  align-items: center;
-}
-.story-copy,
-.story-action,
-.pyramid {
-  position: relative;
-  z-index: 1;
-}
-.story-primary {
-  grid-column: 1/4;
-}
-.scent-name {
-  font-size: clamp(42px, 4.1vw, 62px);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  margin: 16px 0 20px;
-}
-.family {
-  color: var(--rose);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  font-weight: 550;
-  text-transform: uppercase;
-}
-.inspiration {
-  text-wrap: balance;
-  font-size: 15px;
-}
-.inspiration strong:before {
-  content: ' · ';
-}
-.scent-description {
-  margin-top: 16px;
-  color: var(--muted);
-}
-.story-action {
-  margin-top: 24px;
-}
-.story-action .btn {
-  gap: 16px;
-  padding-inline: 18px;
-  transition-property: transform;
-}
-.orbit {
-  grid-column: 4/10;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 20px;
-  height: 100%;
-  max-height: 45vw;
-}
-.controls {
-  justify-content: center;
-  gap: 14px;
-}
-.controls svg {
-  width: 18px;
-  height: 18px;
-}
-.counter {
-  font-size: 14px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.chapter {
-  color: var(--ink);
-  font-weight: 600;
-}
-.pyramid {
-  grid-column: 10/-1;
-}
-.pyramid div {
-  border-bottom: 1px solid var(--rule);
-  padding: 18px 0;
-}
-.pyramid div:last-child {
-  border-bottom: 0;
-}
-.pyramid dt {
-  font: 500 23px/1.2 var(--display);
-  color: var(--rose);
-}
-.pyramid dd {
-  margin-top: 6px;
-}
-.scent-list {
-  justify-content: space-between;
-  border-top: 1px solid var(--rule);
-  padding-top: 14px;
-}
-.scent-list button {
-  position: relative;
-  justify-content: center;
-  min-height: 44px;
-  font-size: 15px;
-  gap: 10px;
-}
-.scent-list img {
-  height: 38px;
-  width: 14px;
-  object-fit: contain;
-  transition: transform 0.36s var(--motion);
-}
-.scent-list button[aria-pressed='true'] {
-  color: var(--action);
-  text-shadow: 0.3px 0 currentColor;
-}
-.scent-list button[aria-pressed='true'] img {
-  transform: translateY(-3px) scale(1.18);
-}
-.scent-list button:after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  width: 100%;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transition: transform 0.32s var(--motion);
-}
-.scent-list button[aria-pressed='true']:after {
-  transform: scaleX(1);
-}
-@media (hover: hover) {
-  .scent-list button:hover:after {
-    transform: scaleX(1);
-  }
-}
-@media (max-width: 940px) {
-  .story-content {
-    gap: 16px;
-  }
-  .scent-name {
-    font-size: clamp(31px, 4.4vw, 37px);
-  }
-  .story-primary {
-    grid-column: 1/3;
-  }
-  .orbit {
-    grid-column: 3/7;
-  }
-  .pyramid {
-    grid-column: 7/-1;
-  }
-  .pyramid dd {
-    font-size: 15px;
-  }
-  .story-action .btn {
-    padding-inline: 12px;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .scent-list button {
-    font-size: 13px;
-  }
-  .story-frame {
-    padding-block: 16px;
-    gap: 12px;
-  }
-}
-@media (max-width: 700px) {
-  .story-frame {
-    padding-block: 4px 8px;
-    gap: 0;
-  }
-  .story-top .eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.13em;
-    gap: 6px;
-  }
-  .story-top .eyebrow:before {
-    width: 14px;
-  }
-  .story-content {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    row-gap: 8px;
-    text-align: center;
-  }
-  .story-primary {
-    display: contents;
-  }
-  .story-copy,
-  .orbit,
-  .pyramid,
-  .story-action {
-    grid-column: 1/-1;
-  }
-  .story-copy {
-    grid-row: 1;
-  }
-  .family {
-    font-size: 10px;
-    line-height: 1.4;
-  }
-  .scent-name {
-    font-size: clamp(28px, 8.8vw, 38px);
-    margin: 5px 0;
-    line-height: 1.1;
-  }
-  .scent-description {
-    display: none;
-  }
-  .inspiration {
-    font-size: 14px;
-    line-height: 1.45;
-  }
-  .orbit {
-    grid-row: 2;
-    max-height: 440px;
-    gap: 10px;
-  }
-  .composition {
-    height: min(96%, 75vw);
-  }
-  .accent {
-    width: 25%;
-    left: -1%;
-  }
-  .heart {
-    width: 24%;
-    right: 4%;
-  }
-  .base-note {
-    width: 22%;
-    left: 6%;
-  }
-  .backdrop:before {
-    background-size: auto 65%;
-    background-position: 40% 10%;
-    background-repeat: no-repeat;
-    mask-image: linear-gradient(transparent, black 20% 55%, transparent 68%);
-  }
-  .botanical {
-    mask-image: linear-gradient(transparent 18%, black 32% 42%, transparent 53%);
-  }
-  .botanical::before {
-    width: min(52vw, 30svh);
-    bottom: 40%;
-    left: max(-27vw, -15svh);
-    opacity: 0.72;
-    filter: blur(2px);
-  }
-  .botanical::after {
-    width: min(46vw, 24svh);
-    top: 10%;
-    right: max(-24vw, -12svh);
-    opacity: 0.54;
-    filter: blur(2px);
-  }
-  .daylight {
-    background: linear-gradient(0deg, #fffbf7ee 5%, #fffaf2b0 29%, transparent 52% 68%, #fffbf7ca 100%);
-  }
-  .twilight {
-    background: linear-gradient(0deg, #170613cc 24%, transparent 52% 68%, #170613dd);
-  }
-  .pyramid {
-    grid-row: 3;
-    text-align: left;
-    margin: auto;
-    width: min(100%, 440px);
-  }
-  .pyramid div {
-    display: grid;
-    grid-template-columns: 78px 1fr;
-    gap: 8px;
-    align-items: center;
-    padding: 6px 0;
-    min-height: 54px;
-  }
-  .pyramid dt {
-    font:
-      550 15px/1.2 Archivo,
-      sans-serif;
-  }
-  .pyramid dd {
-    font-size: 16px;
-    line-height: 1.27;
-    margin: 0;
-  }
-  .story-action {
-    grid-row: 4;
-    margin: 0;
-    min-height: 46px;
-  }
-  .story-action .btn {
-    flex-direction: row;
-    gap: 20px;
-    min-height: 46px;
-    padding: 10px 20px;
-  }
-  .scent-list {
-    padding: 4px 0 0;
-    justify-content: center;
-    border: none;
-  }
-  .scent-list button {
-    min-width: 44px;
-  }
-  .scent-list img {
-    height: 32px;
-    width: 12px;
-  }
-  .scent-list button:after {
-    width: 56%;
-    bottom: -1px;
-    height: 2px;
-  }
-  .scent-list span {
-    display: none;
-  }
-}
-@media (max-width: 700px) and (max-height: 750px) {
-  .story-content {
-    gap: 4px;
-  }
-  .story-frame {
-    padding: 0;
-  }
-  .pyramid div {
-    padding: 3px 0;
-    min-height: 46px;
-  }
-  .pyramid dd {
-    font-size: 15px;
-  }
-  .scent-name {
-    font-size: 29px;
-  }
-  .orbit {
-    gap: 5px;
-  }
-}
-@media (prefers-reduced-motion: reduce),
-  (max-height: 680px),
-  (max-width: 940px) and (max-height: 760px) and (min-width: 701px) {
-  #composicoes {
-    height: auto;
-  }
-  .story {
-    height: max(630px, var(--pane));
-    position: relative;
-    top: auto;
-  }
-}
-@media (max-width: 700px) and (max-height: 680px) {
-  .story {
-    height: 604px;
-  }
-}
-
-.peek {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .peek {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    bottom: 16px;
-    left: 16px;
-    padding: 10px 16px;
-    font-size: 14px;
-    background: var(--cream);
-    color: var(--ink);
-    border-radius: var(--radius);
-    pointer-events: none;
-    opacity: 0;
-  }
-  .peek svg {
-    width: 16px;
-    height: 16px;
-  }
-  .photo a:is(:hover, :focus-visible) .peek {
-    opacity: 1;
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .hero-photo {
-    transform-origin: 74% 48%;
-    animation: settle-in 1600ms cubic-bezier(0.19, 0.69, 0.21, 1);
-  }
-  @keyframes settle-in {
-    from {
-      scale: 1.055;
-    }
-  }
-  .peek {
-    transform: translateY(6px);
-    transition:
-      opacity var(--quick) ease,
-      transform var(--reveal) var(--motion);
-  }
   #collection-menu:not([hidden]) {
     animation: menu-in var(--quick) var(--motion);
   }
@@ -1568,8 +503,7 @@
       background-color var(--quick) ease,
       border-color var(--quick) ease;
   }
-  .nav-drop svg,
-  #toggle-wheel svg {
+  .nav-drop svg {
     transition: transform var(--reveal) var(--motion);
   }
   .count:not([hidden]),
@@ -1595,46 +529,12 @@
   /* Só as camadas fotográficas reagem à posição da página.
      A grade, o preço e as ações continuam no fluxo de leitura. */
   @supports (animation-timeline: view()) {
-    .invitation {
-      view-timeline-name: --invitation;
-    }
-    .sample {
-      animation: unfold linear both;
-      animation-timeline: --invitation;
-      animation-range: entry 4% entry 92%;
-    }
-    @keyframes unfold {
-      from {
-        transform: translateY(12%) rotate(-5deg);
-      }
-      to {
-        transform: translate(var(--spread), var(--drop)) rotate(var(--angle));
-      }
-    }
-    @keyframes drape {
-      to {
-        transform: translateY(7%);
-      }
-    }
-    @keyframes soften {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
     @keyframes frame {
       from {
         scale: 1.045;
       }
       to {
         scale: 1;
-      }
-    }
-    @keyframes flatten {
-      to {
-        transform: scaleY(0);
       }
     }
     @keyframes lift-silk {
@@ -1650,20 +550,14 @@
         transform: scaleY(1.26);
       }
     }
-    .hero {
-      view-timeline-name: --cover;
-    }
-    .photo,
-    .kit-picture,
+    /* Nos kits, só o cetim e o recorte de papel se movem. As fotos
+       entram enquanto os quatro retratos ainda estão em transição. */
     .ritual {
       view-timeline-name: --frame;
     }
-    :is(.photo, .kit-picture, .ritual) img {
+    .ritual img {
       animation: frame linear both;
       animation-timeline: --frame;
-      animation-range: entry 0% entry 82%;
-    }
-    .ritual img {
       transform-origin: 50% 68%;
       animation-range: entry 0% exit 40%;
     }
@@ -1684,37 +578,12 @@
       animation-timeline: --kits;
       animation-range: entry 6% entry 74%;
     }
-    @media (min-width: 701px) {
-      .campaign {
-        animation: drape linear both;
-        animation-timeline: --cover;
-        animation-range: exit 0% exit 100%;
-      }
-      .hero::before {
-        animation: flatten linear both;
-        animation-timeline: --cover;
-        animation-range: exit 8% exit 86%;
-      }
-      .hero::after {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        inset: auto 0 0;
-        height: 30%;
-        background: linear-gradient(to top, var(--cream), transparent);
-        animation: soften linear both;
-        animation-timeline: --cover;
-        animation-range: exit 14% exit 83%;
-      }
-    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .photo a:hover img,
   .btn:active:not(:disabled),
   .save:hover svg,
-  .btn:hover svg,
-  .finder:hover svg {
+  .btn:hover svg {
     transform: none;
   }
 }
