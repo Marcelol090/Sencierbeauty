@@ -126,3 +126,32 @@ test('o diagnóstico é opcional, respeita movimento reduzido e pode ser cancela
   await expect(page.locator('.story')).toHaveAttribute('data-scent', 'belle-ame')
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
+
+test('a primeira troca interrompe a entrada e mantém o reflexo no vidro de Libéra', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args)
+      if (this.matches('.ingredients img.current') && !window.initialNotes) {
+        animation.pause()
+        window.initialNotes = animation
+      }
+      return animation
+    }
+  })
+  await page.goto('/')
+  await page.locator('[data-step="1"]').click()
+  await expect(page.locator('.story-action a')).toHaveAttribute('href', '#produto/libera')
+  await expect(page.locator('.flacon.current img')).toHaveAttribute('src', /frasco-libera/)
+  expect(await page.evaluate(() => window.initialNotes?.playState)).toBe('idle')
+  const shine = await page.locator('.flacon.current').evaluate(async (el) => {
+    const url = getComputedStyle(el, '::after').backgroundImage.match(/url\("(.+)"\)/)?.[1]
+    if (!url) return
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return image.naturalWidth
+  })
+  expect(shine).toBeGreaterThan(0)
+})

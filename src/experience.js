@@ -135,6 +135,7 @@ export function startExperience() {
     targetX = 0,
     targetY = 0,
     lastFrame = 0
+  const opening = []
   let centers = []
   const delta = (value) => wrap(value + count / 2) - count / 2
 
@@ -157,6 +158,8 @@ export function startExperience() {
   // As posições do frasco e dos ingredientes vêm sempre da mesma cena.
   function show(i, animate = true) {
     if (i === current) return
+    for (const animation of opening) animation?.cancel()
+    opening.length = 0
     const p = SCENTS[i]
     const previous = scenes[current]
     const sign = Math.sign(delta(i - current))
@@ -345,6 +348,27 @@ export function startExperience() {
   })
   if (location.hash === '#entregas') $('#entregas').open = true
   show(0, false)
+  // Introduza os mesmos planos que serão compostos na primeira troca.
+  // O produto e a ação de compra já estão legíveis no primeiro quadro.
+  if (
+    !reduced.matches &&
+    !scrollY &&
+    ['', '#inicio', '#composicoes', '#meia-lua'].includes(location.hash)
+  ) {
+    const { holder, accord, notes } = scenes[0]
+    for (const layer of [holder, accord, notes, $('.story-copy'), ...rows]) {
+      opening.push(
+        play(
+          layer,
+          [
+            { opacity: 0.83, transform: 'translateY(2px) scale(.98)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          600,
+        ),
+      )
+    }
+  }
   region.classList.toggle('manual', manual.matches)
   measure()
   if (location.hash === '#meia-lua') window.scrollTo({ top: 0, behavior: 'instant' })
