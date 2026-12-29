@@ -228,7 +228,9 @@
     content: '';
     position: absolute;
     inset: 31% 6% 5%;
-    background: linear-gradient(100deg, transparent 38%, #fff8e35e 46%, #fff9ef15 55%, transparent 62%);
+    /* A mesma faixa de luz acompanha cada vidro sem rasterizar outro gradiente. */
+    background: url('/images/reflexo-vidro.png') center / 100% 100% no-repeat;
+    transform: skewX(-10deg);
     translate: var(--shine, 0%) 0;
     opacity: 0.56;
     pointer-events: none;

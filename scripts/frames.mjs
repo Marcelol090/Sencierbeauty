@@ -1,32 +1,49 @@
 // Execute com a prévia do build em http://127.0.0.1:4173.
 // Para repetir só a abertura: node scripts/frames.mjs --hero --runs 3 [URL]
+// Com --cold, abra um Chromium novo por tamanho e comece na primeira interação possível.
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 
 const { values, positionals } = parseArgs({
-  options: { hero: { type: 'boolean' }, runs: { type: 'string', default: '1' } },
+  options: {
+    hero: { type: 'boolean' },
+    cold: { type: 'boolean' },
+    runs: { type: 'string', default: '1' },
+  },
   allowPositionals: true,
 })
 const runs = Number(values.runs)
 if (!Number.isSafeInteger(runs) || runs < 1 || positionals.length > 1) {
-  throw new Error('Uso: node scripts/frames.mjs [URL] [--hero] [--runs N inteiro positivo]')
+  throw new Error('Uso: node scripts/frames.mjs [URL] [--hero] [--cold] [--runs N inteiro positivo]')
 }
 const sections = values.hero ? ['Meia-lua'] : ['Meia-lua', 'Vitrine', '360°']
-const browser = await chromium.launch({
+const launchOptions = {
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: [process.env.SOFTWARE ? '--disable-gpu' : '--enable-gpu'],
-})
+}
+let browser
 try {
-  const session = await browser.newBrowserCDPSession()
-  const { gpu } = await session.send('SystemInfo.getInfo')
-  console.log(browser.version(), gpu.devices[0].deviceString, gpu.featureStatus.gpu_compositing)
   for (let run = 1; run <= runs; run++) {
     if (runs > 1) console.log(`Rodada ${run}/${runs}`)
-    await measure(1440, 900)
-    await measure(390, 844)
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ]) {
+      if (!browser) {
+        browser = await chromium.launch(launchOptions)
+        const session = await browser.newBrowserCDPSession()
+        const { gpu } = await session.send('SystemInfo.getInfo')
+        console.log(browser.version(), gpu.devices[0].deviceString, gpu.featureStatus.gpu_compositing)
+      }
+      await measure(width, height)
+      if (values.cold) {
+        await browser.close()
+        browser = undefined
+      }
+    }
   }
 } finally {
-  await browser.close()
+  await browser?.close()
 }
 
 async function measure(width, height) {
@@ -35,18 +52,28 @@ async function measure(width, height) {
     isMobile: width < 700,
     hasTouch: width < 700,
   })
-  await page.addInitScript(() => {
+  await page.addInitScript((cold) => {
+    if (cold) {
+      window.startupFrames = []
+      requestAnimationFrame(function sample(time) {
+        if (!window.startupFrames) return
+        window.startupFrames.push(time)
+        requestAnimationFrame(sample)
+      })
+    }
     window.silkFrames = 0
     const draw = WebGL2RenderingContext.prototype.drawArrays
     WebGL2RenderingContext.prototype.drawArrays = function (...args) {
       if (this.canvas.matches('.hero-silk')) window.silkFrames++
       return draw.apply(this, args)
     }
+  }, values.cold)
+  await page.goto(positionals[0] || 'http://127.0.0.1:4173', {
+    waitUntil: values.cold ? 'domcontentloaded' : 'load',
   })
-  await page.goto(positionals[0] || 'http://127.0.0.1:4173')
-  await page.evaluate(() => document.fonts.ready)
+  if (!values.cold) await page.evaluate(() => document.fonts.ready)
   for (const section of sections) {
-    if (section === 'Meia-lua') {
+    if (!values.cold && section === 'Meia-lua') {
       await page.locator('.flacon img').evaluateAll((imgs) => Promise.all(imgs.map((i) => i.decode())))
     }
     if (section === 'Vitrine') await page.click('.skip-wheel')
@@ -55,7 +82,7 @@ async function measure(width, height) {
       await page.click('.view-toggle')
       await page.waitForSelector('dialog canvas')
     }
-    await page.waitForTimeout(800)
+    if (!values.cold) await page.waitForTimeout(800)
     const stats = await page.evaluate(async (name) => {
       const section = document.querySelector('#composicoes')
       const stage = section.querySelector('.story')
@@ -66,11 +93,16 @@ async function measure(width, height) {
       if (distance <= 0) throw new Error('Abertura sem rolagem. Verifique a redução de movimento.')
       const times = []
       const stalls = []
+      const startup = window.startupFrames
       let target = top
       const initial = window.silkFrames
       const duration = name === 'Meia-lua' ? 8000 : 4000
       await new Promise((resolve) => {
         function tick(time) {
+          if (startup && times.length === 0) {
+            window.startupFrames = null
+            if (startup.at(-1) !== time) startup.push(time)
+          }
           // Registre a última posição solicitada, sem forçar layout a cada quadro.
           const gap = time - times.at(-1)
           if (gap > 25) {
@@ -98,7 +130,19 @@ async function measure(width, height) {
         .slice(1)
         .map((v, i) => v - times[i])
         .sort((a, b) => a - b)
+      // O primeiro RAF mede a espera desde a navegação. Não o conte como intervalo entre quadros.
+      const startupGaps = startup?.slice(1).map((time, i) => time - startup[i])
       return {
+        ...(startup && {
+          startup: {
+            fcp_ms: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+            firstFrame_ms: +startup[0].toFixed(1),
+            firstGesture_ms: +times[0].toFixed(1),
+            worst_ms: startupGaps.length ? +Math.max(...startupGaps).toFixed(1) : null,
+            above25ms: startupGaps.filter((dt) => dt > 25).length,
+            frames: startup.length,
+          },
+        }),
         fps: ((1000 * gaps.length) / (times.at(-1) - times[0])).toFixed(1),
         p95_ms: gaps[Math.floor(gaps.length * 0.95)].toFixed(1),
         p99_ms: gaps[Math.floor(gaps.length * 0.99)].toFixed(1),

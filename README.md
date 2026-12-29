@@ -88,4 +88,6 @@ O roteiro mede os intervalos de `requestAnimationFrame` durante a rolagem pelas 
 
 Para repetir apenas a abertura, use `node scripts/frames.mjs --hero --runs 3`. Cada rodada cria páginas novas no mesmo navegador. A medição começa após a preparação das imagens. Compare também o percentil 99, o pior intervalo e os registros acima de 25 e 50 ms. Esses números medem o ritmo das chamadas do navegador, sem garantir a apresentação de todos os quadros pela tela.
 
+Para medir a primeira visita, execute `node scripts/frames.mjs --hero --cold --runs 3`. Cada resolução inicia um novo processo do Chromium. O teste solicita a rolagem após `DOMContentLoaded`, sem aguardar as imagens, as fontes ou a pausa de 800 ms. O bloco `startup` separa a primeira pintura de conteúdo e os intervalos observados até o primeiro quadro do gesto. Em `worstStalls`, confira a posição e a fragrância nos intervalos longos. O sistema operacional e o driver de vídeo podem manter caches entre rodadas.
+
 Em um celular, abra a loja com `/?fps=1` e toque em **Medir FPS**. Durante oito segundos, a abertura percorre as sete fragrâncias e volta ao início. O cabeçalho exibe a média e o pior intervalo. Toque no resultado para repetir ou abra o endereço sem o parâmetro para voltar à loja normal. O teste respeita a redução de movimento, para quando a página fica oculta e não transmite resultados.
