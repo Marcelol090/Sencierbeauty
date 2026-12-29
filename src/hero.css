@@ -41,9 +41,7 @@
   background: url('/images/luz.webp') center / 100% 100%;
   mix-blend-mode: luminosity;
   opacity: 0.65;
-  transition:
-    opacity 0.42s,
-    transform 0.5s ease-out;
+  transition: opacity 0.42s;
 }
 .story[data-scent='noir-velvet'] .garden,
 [data-theme='dark'] .garden {
@@ -133,7 +131,7 @@
 .flacon {
   visibility: hidden;
 }
-.flacon:first-child {
+.flacon.current {
   visibility: visible;
 }
 .flacon.catalog-photo {
@@ -226,10 +224,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   /* O brilho percorre apenas a parede do frasco. */
-  .in-view .flacon:not(.catalog-photo)::after {
+  .in-view .flacon.current:not(.catalog-photo)::after {
     content: '';
     position: absolute;
-    inset: 31% 5% 5%;
+    inset: 31% 6% 5%;
     background: linear-gradient(100deg, transparent 38%, #fff8e35e 46%, #fff9ef15 55%, transparent 62%);
     translate: var(--shine, 0%) 0;
     opacity: 0.56;
@@ -526,7 +524,7 @@
     justify-content: center;
   }
   .scent-list [aria-pressed='true'] {
-    font-weight: 550;
+    text-shadow: 0.25px 0 currentColor;
   }
   .scent-list button:before {
     position: static;

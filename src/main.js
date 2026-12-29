@@ -208,6 +208,7 @@ $('#sets').innerHTML = KITS.map(kitCard).join('')
 theme(storage.read('dark', false))
 sync()
 startExperience()
+if (new URLSearchParams(location.search).get('fps') === '1') import('./measure.js')
 
 const closeButton = `<button class="icon close" data-close aria-label="Fechar">${icon('X')}</button>`
 const seeAll = `<a class="btn" href="#colecao">Ver fragrâncias ${icon('ArrowRight')}</a>`

@@ -85,3 +85,7 @@ A configuração utiliza `/usr/bin/chromium` quando disponível. Para escolher o
 Com a prévia do build aberta, execute `node scripts/frames.mjs` em outro terminal. Se a porta mudar, passe a URL da prévia como argumento. Para repetir sem aceleração gráfica no PowerShell, defina `$env:SOFTWARE="1"` antes de executar e remova a variável depois com `Remove-Item Env:SOFTWARE`.
 
 O roteiro mede os intervalos de `requestAnimationFrame` durante a rolagem pelas sete composições, o parallax da vitrine e o giro pelo controle deslizante. Compare a média, o percentil 95 em milissegundos e o número de intervalos acima de 25 ms. Confira se o shader desenhou quadros. A simulação muda a janela e o toque. O hardware continua sendo o computador que roda o teste.
+
+Para repetir apenas a abertura, use `node scripts/frames.mjs --hero --runs 3`. Cada rodada cria páginas novas no mesmo navegador. A medição começa após a preparação das imagens. Compare também o percentil 99, o pior intervalo e os registros acima de 25 e 50 ms. Esses números medem o ritmo das chamadas do navegador, sem garantir a apresentação de todos os quadros pela tela.
+
+Em um celular, abra a loja com `/?fps=1` e toque em **Medir FPS**. Durante oito segundos, a abertura percorre as sete fragrâncias e volta ao início. O cabeçalho exibe a média e o pior intervalo. Toque no resultado para repetir ou abra o endereço sem o parâmetro para voltar à loja normal. O teste respeita a redução de movimento, para quando a página fica oculta e não transmite resultados.
