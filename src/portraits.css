@@ -40,13 +40,7 @@
   inset: -6% -5% -5%;
   background: url('/images/vitrine.webp') var(--scene) / 200% 200% no-repeat;
 }
-.arch::after {
-  content: '';
-  inset: 0;
-  background:
-    linear-gradient(174deg, transparent 74%, #541a0b12 83%, transparent 95%),
-    radial-gradient(ellipse 56% 23% at 44% 91%, #ffedd552, transparent);
-}
+/* A luz já faz parte da fotografia. A sombra acompanha o frasco abaixo. */
 .vial {
   left: 0;
   width: 100%;

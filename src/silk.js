@@ -14,6 +14,7 @@ uniform vec2 u_size;
 uniform vec2 u_photo;
 uniform float u_progress;
 uniform float u_scroll;
+uniform float u_focus;
 out vec4 color;
 
 // A luz se dissipa nas bordas de cada dobra do tecido.
@@ -25,7 +26,8 @@ void main() {
   vec2 uv = gl_FragCoord.xy / u_size;
   float aspect = u_size.x / u_size.y;
   float landscape = smoothstep(.75, 1.4, aspect);
-  float x = (uv.x - .5) * clamp(aspect, .74, 2.2);
+  // A faixa de luz segue o gesto na água, sem atravessar as colunas de texto.
+  float x = (uv.x - .5) * clamp(aspect, .74, 2.2) - .07 * u_focus;
   float phase = 6.2831853 * u_progress + 3.2 * u_scroll;
   float drift = sin(phase + 3. * x);
 
@@ -63,7 +65,7 @@ void main() {
   color = vec4(light + .009 + .018 * grain, alpha);
 }`
 
-function prepare(gl) {
+function compile(gl) {
   const program = gl.createProgram()
   if (!program) return null
   for (const [kind, source] of [
@@ -81,13 +83,23 @@ function prepare(gl) {
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
+  return program
+}
+
+function bind(gl, program) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     gl.deleteProgram(program)
     return null
   }
   gl.useProgram(program)
   const at = (name) => gl.getUniformLocation(program, name)
-  return { size: at('u_size'), photo: at('u_photo'), phase: at('u_progress'), scroll: at('u_scroll') }
+  return {
+    size: at('u_size'),
+    photo: at('u_photo'),
+    phase: at('u_progress'),
+    scroll: at('u_scroll'),
+    focus: at('u_focus'),
+  }
 }
 
 export function createSilk(canvas) {
@@ -95,16 +107,18 @@ export function createSilk(canvas) {
   const photo = canvas.parentElement?.querySelector('.composition')
   const period = 20
   canvas.dataset.period = period
-  let gl, uniforms, frame, last
+  let gl, program, parallel, uniforms, frame, last
   let visible = false
   let elapsed = 0
   let scroll = 0
+  let focus = 0
 
   function draw(now) {
     if (last !== undefined) elapsed = (elapsed + Math.min(80, now - last)) % (period * 1000)
     last = now
     gl.uniform1f(uniforms.phase, reduced.matches ? 0 : elapsed / (period * 1000))
     gl.uniform1f(uniforms.scroll, reduced.matches ? 0 : scroll)
+    gl.uniform1f(uniforms.focus, reduced.matches ? 0 : focus)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     if (!reduced.matches) frame = requestAnimationFrame(draw)
   }
@@ -120,8 +134,21 @@ export function createSilk(canvas) {
       powerPreference: 'low-power',
     })
     if (!gl || gl.isContextLost()) return
-    uniforms ??= prepare(gl)
-    if (!uniforms) return
+    if (!program) {
+      parallel = gl.getExtension('KHR_parallel_shader_compile')
+      program = compile(gl)
+      if (!program) return
+    }
+    // Evite bloquear o primeiro quadro aguardando a compilação na GPU.
+    if (!uniforms && parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      frame = requestAnimationFrame(refresh)
+      return
+    }
+    uniforms ??= bind(gl, program)
+    if (!uniforms) {
+      program = null
+      return
+    }
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     if (!w || !h) return
@@ -144,7 +171,7 @@ export function createSilk(canvas) {
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault()
     cancelAnimationFrame(frame)
-    uniforms = null
+    program = uniforms = null
   })
   canvas.addEventListener('webglcontextrestored', refresh)
   document.addEventListener('visibilitychange', refresh)
@@ -157,7 +184,8 @@ export function createSilk(canvas) {
     visible = entries.at(-1).isIntersecting
     refresh()
   }).observe(canvas)
-  return (progress) => {
+  return (progress, light = 0) => {
+    focus = Math.max(-1, Math.min(1, light))
     scroll = Math.max(0, Math.min(1, progress))
   }
 }

@@ -373,8 +373,6 @@
   top: 9%;
   left: -7%;
   background: url('/images/meia-lua.webp') center / contain no-repeat;
-  translate: calc(var(--depth-x) - var(--pull) * 5%) calc(var(--depth-y) + var(--drift) * 4%);
-  transition: translate 0.36s ease-out;
 }
 .ingredients {
   position: absolute;
@@ -383,9 +381,6 @@
   aspect-ratio: 1;
   right: -2%;
   z-index: 2;
-  translate: calc(-0.8 * var(--depth-x) + var(--pull) * 11%)
-    calc(-0.6 * var(--depth-y) - var(--drift) * 3%);
-  transition: translate 0.24s ease-out;
 }
 .ingredients:before {
   height: 13%;
@@ -437,9 +432,6 @@
 .accord span {
   position: absolute;
   aspect-ratio: 1;
-  transition:
-    translate 155ms ease-out,
-    rotate 210ms ease-out;
   rotate: calc(var(--turn) * var(--drift));
 }
 .accord span::before {

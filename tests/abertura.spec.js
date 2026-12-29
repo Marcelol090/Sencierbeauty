@@ -60,3 +60,69 @@ test('em 320 px com movimento reduzido os nomes ficam acima dos atalhos', async 
   const item = await selected.boundingBox()
   expect(item.y + item.height).toBeLessThanOrEqual((await page.locator('.dock').boundingBox()).y)
 })
+
+test('inverter o gesto conserva a posição e a opacidade dos dois frascos', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const result = await page.locator('.story').evaluate((el) => {
+    const [a, b] = el.querySelectorAll('.flacon')
+    const move = (step) => el.querySelector('[data-step="' + step + '"]').click()
+    const read = (node) => {
+      const rect = node.getBoundingClientRect()
+      return [rect.left, rect.top, parseFloat(getComputedStyle(node).opacity)]
+    }
+    move(1)
+    // Fixe o instante do gesto sem depender da velocidade da máquina.
+    for (const node of [a, b]) {
+      const turn = node
+        .getAnimations()
+        .find((animation) => animation.effect.getKeyframes().some((key) => key.transform))
+      turn.currentTime = 55
+    }
+    const before = [read(a), read(b)]
+    move(-1)
+    return { before, after: [read(a), read(b)] }
+  })
+  for (const i of [0, 1]) {
+    expect(result.before[i][2]).toBeGreaterThan(0)
+    expect(result.before[i][2]).toBeLessThan(1)
+    for (const j of [0, 1, 2]) expect(result.after[i][j]).toBeCloseTo(result.before[i][j], 1)
+  }
+  await expect(page.locator('.flacon.current img')).toHaveAttribute('src', /frasco-belle-ame/)
+})
+
+test('a rolagem só atualiza os ingredientes em foco e o reflexo do frasco ativo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const read = () =>
+    page.locator('.story').evaluate((el) => {
+      const hidden = [...el.querySelectorAll('.accord:not(.current), .flacon:not(.current)')]
+      return {
+        hidden: hidden.map((item) => item.style.cssText),
+        visible: el.querySelector('.accord.current').style.cssText,
+      }
+    })
+  const start = await read()
+  await page.evaluate(() => scrollTo({ top: 32, behavior: 'instant' }))
+  await expect.poll(async () => (await read()).visible).not.toBe(start.visible)
+  expect((await read()).hidden).toEqual(start.hidden)
+})
+
+test('o diagnóstico é opcional, respeita movimento reduzido e pode ser cancelado', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.bar a.brand')).toBeVisible()
+  await page.goto('/?fps=1')
+  const meter = page.locator('.bar button.brand')
+  await meter.click()
+  await expect(meter).toContainText('Modo manual')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(page.locator('.story')).toHaveCSS('position', 'sticky')
+  await meter.click()
+  await expect(meter).toContainText('Parar')
+  await page.keyboard.press('Escape')
+  await expect(meter).toContainText('Medir FPS')
+  await meter.click()
+  await expect(meter).toContainText(/\d+,\d fps\s+Pior \d+ ms/, { timeout: 15000 })
+  await expect(page.locator('.story')).toHaveAttribute('data-scent', 'belle-ame')
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+})
